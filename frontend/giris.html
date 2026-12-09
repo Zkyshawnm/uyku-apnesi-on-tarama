@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Giriş · Uyku Tarama</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="ui.js?v=3"></script>
+  <style>
+    main { max-width: 420px; }
+    label { display: block; margin: 12px 0; font-size: 14px; color: var(--muted); }
+    input[type=text], input[type=email], input[type=password] {
+      display: block; width: 100%; margin-top: 4px; padding: 9px 10px; font: inherit;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .consent { display: flex; gap: 10px; align-items: flex-start; color: var(--text); }
+    .consent input { margin-top: 4px; }
+    .hero { text-align: center; margin: 18px 0 4px; }
+    .hero svg { width: 64px; height: 64px; }
+    .hero h1 { margin-top: 10px; font-size: 24px; }
+    .hero p { margin: 6px auto 0; max-width: 340px; }
+    .points { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+    .points li { padding-left: 24px; position: relative; }
+    .points li::before { content: "✓"; color: var(--ok); font-weight: 700; position: absolute; left: 2px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+    .tabs button { flex: 1; }
+    form button[type=submit] { width: 100%; margin-top: 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <span id="hero-logo"></span>
+    <h1>Uyku Apnesi Ön Tarama</h1>
+    <p class="muted">Evde, parmak sensörüyle gece boyu oksijen ölçümü ve sabah anlaşılır bir rapor.</p>
+  </div>
+  <ul class="points">
+    <li>Gece boyunca oksijen düşüşlerini sayar, sabah sade bir özet verir</li>
+    <li>STOP-BANG anketiyle birlikte değerlendirir</li>
+    <li>Veriler yalnızca kendi bilgisayarında kalır</li>
+  </ul>
+
+  <div class="card">
+    <div class="tabs">
+      <button id="tab-login">Giriş yap</button>
+      <button id="tab-register" class="ghost">Hesap oluştur</button>
+    </div>
+
+    <form id="login-form">
+      <label>E-posta <input type="email" name="email" autocomplete="email" required></label>
+      <label>Şifre <input type="password" name="password" autocomplete="current-password" required></label>
+      <button type="submit">Giriş yap</button>
+    </form>
+
+    <form id="register-form" hidden>
+      <label>Ad soyad <input type="text" name="name" autocomplete="name" required minlength="2" maxlength="80"></label>
+      <label>E-posta <input type="email" name="email" autocomplete="email" required></label>
+      <label>Şifre (en az 8 karakter) <input type="password" name="password" autocomplete="new-password" required minlength="8"></label>
+      <label class="consent">
+        <input type="checkbox" name="consent" required>
+        <span class="small">Ölçüm verilerimin (SpO₂, nabız) ve profil bilgilerimin bu ön tarama aracında işlenmesine
+          6698 sayılı KVKK kapsamında açık rıza veriyorum (<a href="kvkk.html" target="_blank">aydınlatma metni</a>). Veriler yalnızca bu cihazın bağlı olduğu bilgisayarda
+          saklanır, üçüncü kişilerle paylaşılmaz; hesabımı ve verilerimi istediğim zaman sildirebilirim.</span>
+      </label>
+      <button type="submit">Hesap oluştur</button>
+    </form>
+
+    <p id="error" class="error small" hidden></p>
+  </div>
+  <p class="note" style="text-align: center">Bu bir ön tarama aracıdır, teşhis koymaz.<br>
+    <a href="nasil.html">Nasıl çalışır?</a> · <a href="kvkk.html">KVKK aydınlatma metni</a></p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  $("hero-logo").innerHTML = UI.LOGO;
+
+  function showTab(register) {
+    $("login-form").hidden = register;
+    $("register-form").hidden = !register;
+    $("tab-login").className = register ? "ghost" : "";
+    $("tab-register").className = register ? "" : "ghost";
+    $("error").hidden = true;
+  }
+  $("tab-login").addEventListener("click", () => showTab(false));
+  $("tab-register").addEventListener("click", () => showTab(true));
+
+  async function submit(url, payload) {
+    $("error").hidden = true;
+    let res, body;
+    try {
+      res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      body = await res.json();
+    } catch (e) {
+      $("error").textContent = "Sunucuya ulaşılamadı. Bilgisayarda sunucu açık mı?";
+      $("error").hidden = false;
+      return;
+    }
+    if (!res.ok) {
+      const detail = Array.isArray(body.detail) ? "Bilgileri kontrol et (e-posta biçimi, şifre en az 8 karakter)." : body.detail;
+      $("error").textContent = detail || "Bir hata oluştu";
+      $("error").hidden = false;
+      return;
+    }
+    // Profil ya da anket eksikse önce onu tamamlat
+    location.href = body.stopbang.complete ? "/" : "profil.html";
+  }
+
+  $("login-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    submit("/api/login", { email: f.get("email"), password: f.get("password") });
+  });
+  $("register-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    submit("/api/register", { name: f.get("name"), email: f.get("email"), password: f.get("password"), consent: f.get("consent") === "on" });
+  });
+</script>
+</body>
+</html>

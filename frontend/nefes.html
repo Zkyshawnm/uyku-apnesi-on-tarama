@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nefes tutma testi · Uyku Tarama</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="ui.js?v=3"></script>
+  <style>
+    .phase { font-size: 13px; font-weight: 600; letter-spacing: .3px; text-transform: uppercase; color: var(--accent); }
+    .count { font-size: 64px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .test-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .safety { border-color: var(--warn); }
+    .safety label { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; font-size: 14px; }
+    .safety input { margin-top: 3px; }
+    .result-ok { border-left: 5px solid var(--ok); }
+    .result-no { border-left: 5px solid var(--warn); }
+  </style>
+</head>
+<body>
+<main>
+  <a class="back no-print" href="/">← Bu gece</a>
+  <div class="page-head">
+    <h1>Hızlı test: nefes tutma</h1>
+    <p class="muted">Nefesini kısa bir süre tutunca kandaki oksijen birkaç puan düşer ve sonra geri yükselir.
+      Bu test, sensörün böyle bir düşüşü yakaladığını gösterir. Yaklaşık 2 dakika sürer.</p>
+  </div>
+
+  <div id="safety" class="card safety">
+    <h2>Başlamadan önce</h2>
+    <ul class="small" style="margin: 0; padding-left: 18px; line-height: 1.6">
+      <li>Otur, sensör parmağında ve elin hareketsiz olsun.</li>
+      <li>Nefesi <b>en fazla 30 saniye</b> tut; zorlanırsan ya da başın dönerse hemen nefes al.</li>
+      <li>Kalp ya da akciğer hastalığın varsa, hamileysen ya da bayılma geçmişin varsa <b>bu testi yapma</b>.</li>
+      <li>Bu ekran ekip üyelerinin kendi denemesi içindir; gönüllülerle yapmadan önce etik kurul onayı gerekir.</li>
+    </ul>
+    <label><input type="checkbox" id="agree"> Okudum; sağlıklıyım ve oturuyorum.</label>
+  </div>
+
+  <div class="card">
+    <div class="test-top">
+      <div>
+        <div id="phase" class="phase">Hazır</div>
+        <div id="count" class="count muted">0</div>
+        <div id="hint" class="small muted">Sensör sinyali iyi olunca testi başlatabilirsin.</div>
+      </div>
+      <div style="text-align: right">
+        <span class="small muted">Şu anki SpO₂ (yaklaşık)</span>
+        <div class="big" style="font-size: 40px"><span id="now">—</span></div>
+        <span id="quality" class="pill">—</span>
+      </div>
+    </div>
+    <canvas id="chart" style="height: 200px; margin-top: 14px" aria-label="Test boyunca SpO₂"></canvas>
+    <div class="row" style="margin-top: 12px">
+      <button id="start" disabled>Testi başlat</button>
+      <button id="breathe" class="stop" hidden>Nefes aldım</button>
+      <button id="cancel" class="ghost" hidden>Vazgeç</button>
+    </div>
+  </div>
+
+  <div id="result" class="card" hidden>
+    <h2 id="result-title"></h2>
+    <div class="stat-row">
+      <div class="stat"><b id="r-base">—</b><span>Önceki seviye (bazal)</span></div>
+      <div class="stat"><b id="r-nadir">—</b><span>En düşük değer</span></div>
+      <div class="stat"><b id="r-drop">—</b><span>Düşüş</span></div>
+    </div>
+    <p id="result-text" class="small"></p>
+  </div>
+
+  <div class="card">
+    <h2>Önceki testler</h2>
+    <p id="summary" class="small"></p>
+    <ul id="history" class="list"><li class="loading"><span class="spinner"></span>Yükleniyor…</li></ul>
+  </div>
+
+  <p class="note">Düşüş genellikle nefesi tuttuktan 20–40 saniye sonra en dibe iner, çünkü kanın parmağa ulaşması zaman alır;
+    bu yüzden nefes aldıktan sonra da 40 saniye ölçülür. Algılama ölçütü gece raporundakiyle aynıdır: bazalden en az 3 puan düşüş.</p>
+</main>
+<script>
+  UI.nav("gece");
+  const { num, pct } = UI;
+  const $ = (id) => document.getElementById(id);
+  const BASE_S = 20, HOLD_MAX_S = 30, RECOVER_S = 40, DETECT_DROP = 3;
+
+  // phase: idle → base → hold → recover → done
+  let phase = "idle", phaseStart = 0, testStart = 0, holdS = 0, lastGood = 0;
+  let series = [];      // [saniye, spo2]
+  let marks = {};       // faz başlangıç saniyeleri (grafik gölgeleri için)
+  let live = null;
+
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const sec = () => (Date.now() - testStart) / 1000;
+
+  function draw() {
+    const c = $("chart"), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if (!w) return;
+    c.width = w * dpr; c.height = h * dpr;
+    const ctx = c.getContext("2d");
+    ctx.scale(dpr, dpr);
+    const total = BASE_S + HOLD_MAX_S + RECOVER_S + 5;
+    const vals = series.map((p) => p[1]);
+    const lo = Math.min(88, Math.floor(Math.min(...vals, 100) - 2)), hi = Math.max(100, Math.ceil(Math.max(...vals, 0)));
+    const pad = { l: 30, r: 6, t: 8, b: 18 };
+    const x = (t) => pad.l + (t / total) * (w - pad.l - pad.r);
+    const y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (h - pad.t - pad.b);
+    ctx.font = "11px system-ui";
+    // Faz gölgeleri
+    if (marks.hold !== undefined) {
+      ctx.fillStyle = "rgba(37, 99, 235, .10)";
+      ctx.fillRect(x(marks.hold), pad.t, x(marks.recover ?? sec()) - x(marks.hold), h - pad.t - pad.b);
+      ctx.fillStyle = css("--accent");
+      ctx.fillText("nefes tutuldu", x(marks.hold) + 4, pad.t + 12);
+    }
+    ctx.strokeStyle = css("--border"); ctx.fillStyle = css("--muted"); ctx.lineWidth = 1;
+    for (let v = Math.ceil(lo / 2) * 2; v <= hi; v += (hi - lo > 10 ? 4 : 2)) {
+      ctx.beginPath(); ctx.moveTo(pad.l, y(v)); ctx.lineTo(w - pad.r, y(v)); ctx.stroke();
+      ctx.fillText(num(v), 4, y(v) + 4);
+    }
+    for (let t = 0; t <= total; t += 15) ctx.fillText(`${t} sn`, x(t) - 10, h - 4);
+    if (phase === "done" || phase === "recover" || phase === "hold") {
+      const base = baseline();
+      if (base) {
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = css("--muted");
+        ctx.beginPath(); ctx.moveTo(pad.l, y(base)); ctx.lineTo(w - pad.r, y(base)); ctx.stroke();
+        ctx.strokeStyle = css("--bad");
+        ctx.beginPath(); ctx.moveTo(pad.l, y(base - DETECT_DROP)); ctx.lineTo(w - pad.r, y(base - DETECT_DROP)); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    if (series.length > 1) {
+      ctx.strokeStyle = css("--spo2"); ctx.lineWidth = 2.2; ctx.beginPath();
+      series.forEach(([t, v], i) => (i ? ctx.lineTo(x(t), y(v)) : ctx.moveTo(x(t), y(v))));
+      ctx.stroke();
+    }
+  }
+
+  // Hareket filtresi (gece raporundakiyle aynı mantık): SpO2 saniyede 4 puandan hızlı değişemez;
+  // böyle bir sıçrama ya da 2,5 sn'den uzun sinyal kesintisi varsa çevresindeki 3'er saniye atılır.
+  const MAX_JUMP = 4, MAX_GAP_S = 2.5, PAD_S = 3;
+  function cleanSeries(pts) {
+    const bad = new Array(pts.length).fill(false);
+    for (let i = 1; i < pts.length; i++) {
+      const dt = pts[i][0] - pts[i - 1][0], dv = Math.abs(pts[i][1] - pts[i - 1][1]);
+      if (dt > MAX_GAP_S || dv / Math.max(dt, 0.5) > MAX_JUMP) {
+        const t0 = pts[i - 1][0] - PAD_S, t1 = pts[i][0] + PAD_S;
+        pts.forEach(([t], j) => { if (t >= t0 && t <= t1) bad[j] = true; });
+      }
+    }
+    return pts.filter((_, j) => !bad[j]);
+  }
+
+  // Bazal: gece raporundaki gibi yüksek değerlerin temsilcisi (90. yüzdelik)
+  function baseline(pts = series) {
+    const vals = pts.filter(([t]) => t < (marks.hold ?? Infinity)).map((p) => p[1]).sort((a, b) => a - b);
+    return vals.length >= 5 ? vals[Math.floor((vals.length - 1) * 0.9)] : null;
+  }
+
+  function setPhase(p, text, hint) {
+    phase = p; phaseStart = Date.now();
+    $("phase").textContent = text;
+    $("hint").textContent = hint;
+    $("start").hidden = p !== "idle" && p !== "done";
+    $("breathe").hidden = p !== "hold";
+    $("cancel").hidden = p === "idle" || p === "done";
+  }
+
+  function canStart() {
+    const ok = $("agree").checked && live && live.quality === "good";
+    $("start").disabled = !ok;
+    if (phase === "idle" || phase === "done") {
+      $("hint").textContent = !$("agree").checked ? "Önce yukarıdaki uyarıları okuyup onayla."
+        : !live || !live.device ? "Sensörden veri gelmiyor." : live.quality !== "good" ? (live.quality_text || "Sinyalin iyi olmasını bekle.")
+        : "Hazırsın. Normal nefes alırken testi başlat.";
+    }
+  }
+
+  function start() {
+    series = []; marks = { base: 0 }; testStart = Date.now(); holdS = 0;
+    $("result").hidden = true;
+    setPhase("base", "1 · Normal nefes al", "Rahat ve normal nefes al, elini kıpırdatma.");
+  }
+
+  function beginHold() {
+    marks.hold = sec();
+    setPhase("hold", "2 · Nefesini tut", "Derin nefes alma: normal bir nefes ver ve öyle tut. Zorlanırsan hemen “Nefes aldım”a bas.");
+  }
+  function beginRecover() {
+    holdS = Math.round(sec() - marks.hold);
+    marks.recover = sec();
+    setPhase("recover", "3 · Normal nefes al", "Düşüş genelde şimdi görünür; kıpırdamadan bekle.");
+  }
+
+  async function finish() {
+    setPhase("done", "Bitti", "İstersen birkaç dakika dinlendikten sonra tekrar deneyebilirsin.");
+    $("count").textContent = "✓";
+    const good = cleanSeries(series);
+    const removedS = series.length - good.length;
+    const base = baseline(good);
+    const after = good.filter(([t]) => t >= marks.hold).map((p) => p[1]);
+    if (!base || after.length < 10 || removedS > series.length * 0.4) {
+      showResult(null);
+      return;
+    }
+    const nadir = Math.min(...after), drop = Math.round((base - nadir) * 10) / 10;
+    showResult({ base, nadir, drop, removedS });
+    try {
+      const res = await fetch("/api/breath-tests", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ baseline: base, nadir, hold_s: holdS, series }) });
+      if (!res.ok) throw new Error("Sonuç kaydedilemedi");
+      UI.toast("Sonuç kaydedildi.", "ok");
+      loadHistory();
+    } catch (e) { UI.netError(e); }
+  }
+
+  function showResult(r) {
+    $("result").hidden = false;
+    if (!r) {
+      $("result").className = "card result-no";
+      $("result-title").textContent = "Yeterli ölçüm alınamadı";
+      $("r-base").textContent = $("r-nadir").textContent = $("r-drop").textContent = "—";
+      $("result-text").textContent = "Test sırasında sinyal çok sık kesildi ya da parmak kıpırdadı. Elini masaya dayayıp parmağını sabitle ve tekrar dene.";
+      return;
+    }
+    const ok = r.drop >= DETECT_DROP;
+    $("result").className = `card ${ok ? "result-ok" : "result-no"}`;
+    $("result-title").textContent = ok ? "Düşüş yakalandı" : "Belirgin düşüş görülmedi";
+    $("r-base").textContent = r.base > 100 ? "%100+" : pct(r.base);
+    $("r-nadir").textContent = pct(Math.min(100, r.nadir));
+    $("r-drop").textContent = `${num(r.drop)} puan`;
+    $("result-text").textContent = ok
+      ? `Oksijen, nefes tutunca bazalden ${num(r.drop)} puan düştü. Gece raporu da aynı ölçütle (en az 3 puan) olay sayar; sensör bu düşüşü yakaladı.`
+      : `Düşüş ${num(r.drop)} puanda kaldı. Sağlıklı birinde nefes tutma bazen 3 puandan az düşürür. Bir dahaki denemede derin nefes almadan, normal bir nefes verip tut ve 30 saniyeye kadar dayanmaya çalış.`;
+    if (r.removedS) $("result-text").textContent += ` Hareket ya da sinyal kesintisi nedeniyle yaklaşık ${r.removedS} saniyelik bölüm hesaba katılmadı.`;
+    if (r.base > 100) $("result-text").textContent += " (Sensör kalibre edilmediği için bazal %100'ün biraz üstünde okundu; düşüş ham değerlerden hesaplandı.)";
+  }
+
+  // Düşüşü kırpılmamış değerden hesapla: kalibre edilmemiş sensör bazı kişilerde %100'ün üstünü okur,
+  // 100'e kırpmak düşüşün bir kısmını gizler. Ekranda gösterilen değer yine en fazla %100'dür.
+  function rawSpo2(d) {
+    const v = d.ratio ? 110 - 25 * d.ratio : d.spo2;
+    return Math.round(Math.min(105, Math.max(50, v)) * 10) / 10;
+  }
+
+  async function tick() {
+    try {
+      const res = await fetch("/api/live?seconds=6");
+      if (res.status === 401) { location.href = "giris.html"; return; }
+      const d = await res.json();
+      const online = d.device && d.seconds_since_last < 5;
+      live = online ? d : { ...d, quality: "offline" };
+    } catch { live = null; }
+    const q = live ? live.quality : "offline";
+    const good = q === "good" || q === "moving";
+    $("now").textContent = good && live.spo2 ? pct(live.spo2) : "—";
+    $("quality").textContent = { good: "sinyal iyi", moving: "sinyal oynak", settling: "parmak algılandı", none: "parmak yok", offline: "sensör bağlı değil" }[q] || q;
+    canStart();
+
+    if (phase === "base" || phase === "hold" || phase === "recover") {
+      if (good && live.spo2) { series.push([Math.round(sec() * 10) / 10, rawSpo2(live)]); lastGood = Date.now(); }
+      else if (Date.now() - lastGood > 6000 && phase === "base") { start(); UI.toast("Sinyal kesildi; bazal ölçüm yeniden başladı.", "bad"); }
+      const el = (Date.now() - phaseStart) / 1000;
+      if (phase === "base") { $("count").textContent = Math.max(0, Math.ceil(BASE_S - el)); if (el >= BASE_S) beginHold(); }
+      else if (phase === "hold") { $("count").textContent = Math.max(0, Math.ceil(HOLD_MAX_S - el)); if (el >= HOLD_MAX_S) beginRecover(); }
+      else { $("count").textContent = Math.max(0, Math.ceil(RECOVER_S - el)); if (el >= RECOVER_S) finish(); }
+      draw();
+    }
+  }
+
+  async function loadHistory() {
+    const res = await fetch("/api/breath-tests");
+    if (res.status === 401) { location.href = "giris.html"; return; }
+    const tests = await res.json();
+    const ul = $("history");
+    ul.replaceChildren();
+    const hits = tests.filter((t) => t.drop >= DETECT_DROP).length;
+    $("summary").textContent = tests.length
+      ? `${tests.length} testin ${hits}'inde en az 3 puanlık düşüş yakalandı (${pct(100 * hits / tests.length, 0)}).`
+      : "";
+    if (!tests.length) ul.append(Object.assign(document.createElement("li"), { className: "empty", textContent: "Henüz test yapılmadı." }));
+    for (const t of tests) {
+      const li = document.createElement("li");
+      const left = document.createElement("div");
+      left.append(Object.assign(document.createElement("b"), { textContent: new Date(t.ts).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) }));
+      left.append(Object.assign(document.createElement("div"), { className: "small muted",
+        textContent: `${t.hold_s} sn nefes tutuldu · bazal ${t.baseline > 100 ? "%100+" : pct(t.baseline)} → en düşük ${pct(Math.min(100, t.nadir))} · düşüş ${num(t.drop)} puan` }));
+      const right = document.createElement("div");
+      right.className = "row";
+      right.append(Object.assign(document.createElement("span"), { className: `badge ${t.drop >= DETECT_DROP ? "normal" : "hafif"}`,
+        textContent: `${num(t.drop)} puan` }));
+      const del = Object.assign(document.createElement("button"), { className: "ghost", textContent: "Sil" });
+      del.addEventListener("click", async () => {
+        if (!confirm("Bu test sonucu silinsin mi?")) return;
+        const r = await fetch(`/api/breath-tests/${t.id}`, { method: "DELETE" });
+        if (r.ok) loadHistory(); else UI.toast("Silinemedi.", "bad");
+      });
+      right.append(del);
+      li.append(left, right);
+      ul.append(li);
+    }
+  }
+
+  $("agree").addEventListener("change", canStart);
+  $("start").addEventListener("click", start);
+  $("breathe").addEventListener("click", beginRecover);
+  $("cancel").addEventListener("click", () => { setPhase("idle", "Hazır", ""); $("count").textContent = "0"; series = []; marks = {}; draw(); canStart(); });
+  window.addEventListener("resize", draw);
+  setInterval(tick, 1000);
+  tick();
+  loadHistory().catch(UI.netError);
+  draw();
+</script>
+</body>
+</html>

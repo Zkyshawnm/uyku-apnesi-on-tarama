@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Team24 Assignment 2 Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>.glance{font-size:9.3pt;padding:8px 12px;margin-bottom:0} .glance li{margin-bottom:1px} .refs td{padding:4px 8px} .top{margin-bottom:16px} h3.lbl{margin:14px 0 5px}</style>
+</head><body>
+
+<div class="top">
+  <div class="disc"><span>Electrical Engineering</span> <span>Computer Engineering</span> <span>Biomedical Engineering</span></div>
+  <h1>Interdisciplinary Design Project</h1>
+  <div class="sub">Project Analysis and Concept Selection</div>
+  <div class="corr">Corresponds to Assignment 2 (due Week 8): requirements, functional, human-factors, safety, economic and feasibility analysis, decision matrix and product architecture.</div>
+</div>
+
+<h3 class="lbl">Project and Team Information</h3>
+<table class="kv"><tbody>
+<tr><td>Project title</td><td>Low-Cost Home Pre-Screening Device for Obstructive Sleep Apnea Based on Overnight Pulse Oximetry</td></tr>
+<tr><td>Team number / name</td><td>Team 24</td></tr>
+<tr><td>Submission date</td><td>2 December 2026</td></tr>
+<tr><td>Course / instructor</td><td>1400411003 Interdisciplinary Design Project, Section 2 — Instructor: Naim Mahmood Musleh Ajlouni</td></tr>
+</tbody></table>
+
+<h3 class="lbl">Team Members</h3>
+<table><thead><tr><th style="width:30%">Name</th><th style="width:18%">Discipline</th><th>Role</th></tr></thead><tbody>
+<tr><td>Özge Güher</td><td>Software Eng. (SE)</td><td>Team Leader; embedded firmware and integration</td></tr>
+<tr><td>Eslemnur Ceylan</td><td>Software Eng. (SE)</td><td>Systems Lead; hardware assembly, power and finger clip</td></tr>
+<tr><td>Roni Akın</td><td>Software Eng. (SE)</td><td>Signal processing: SpO₂, heart rate, desaturation detection</td></tr>
+<tr><td>Anıl Aydeniz</td><td>Software Eng. (SE)</td><td>Server, database and web report</td></tr>
+<tr><td>Fardosa Mohamed Ahmed</td><td>BME</td><td>Physiology, human factors, validation and ethics</td></tr>
+</tbody></table>
+
+<h3 class="lbl">Summary of the Decision</h3>
+<div class="glance">
+<b class="h">At a glance</b>
+<ul>
+<li>Selected concept: <b>Concept 1, Finger Oximetry Logger</b> (ESP32 + MAX30102 + web report).</li>
+<li>Decision-matrix result: 4.60 / 5, ahead of the Smartphone Questionnaire and Snore App (3.35) and the Chest Breathing and Snoring Monitor (2.70). The ranking does not change when the feasibility weight is removed.</li>
+<li>Product type: <b>hybrid / instrument-based</b>: a finger PPG instrument with ESP32 firmware, and a web application for recording and the morning report.</li>
+<li>Evidence so far: the prototype streams about 26 samples per second over Wi-Fi and produces overnight reports. On 12 synthetic nights the event rate is found within 7%, all categories correct. On 25 real polysomnography nights (UCDDB), ODI3 correlates 0.87 with the clinical AHI; the cut-off ODI3 ≥ 10 gives 86% sensitivity and 82% specificity (leave-one-out). No full night yet with our own sensor.</li>
+</ul></div>
+
+<!-- 1 -->
+<section>
+<h2><span class="n">1</span> Requirements</h2>
+<p>Twelve requirements turn the six Assignment 1 success criteria (C1–C6) into measurable targets; eight are Must.</p>
+<table style="font-size:8.6pt"><thead><tr><th>ID</th><th style="width:15%">Requirement</th><th style="width:20%">Metric</th><th style="width:15%">Target</th><th>Priority</th><th style="width:22%">Verification</th><th>Traces to</th></tr></thead><tbody>
+<tr><td class="k">R1</td><td>Record a whole night</td><td>Hours recorded; share of seconds with a valid signal</td><td>≥ 6 h; ≥ 80% valid</td><td>Must</td><td>Three full nights by team members; report shows valid time</td><td>C1</td></tr>
+<tr><td class="k">R2</td><td>Lose no data on network problems</td><td>Samples lost during an outage; recovery time after a firmware hang</td><td>0 lost for outages ≤ 5 min; recovery ≤ 60 s</td><td>Must</td><td>Switch Wi-Fi off and stop the server for 1–5 min; inject a hang to trigger the watchdog; count samples</td><td>C1</td></tr>
+<tr><td class="k">R3</td><td>Sample fast enough for the pulse wave</td><td>Samples per second per channel (red, IR)</td><td>≥ 25</td><td>Must</td><td>Timestamp analysis of a 1 h recording</td><td>C1</td></tr>
+<tr><td class="k">R4</td><td>Count desaturation events correctly</td><td>ODI error on synthetic nights with a known event rate (3–35 per hour)</td><td>≤ 10%</td><td>Must</td><td>Synthetic-night generator (tools/sentetik_gece.py)</td><td>C2</td></tr>
+<tr><td class="k">R5</td><td>Detect a real desaturation</td><td>Share of voluntary breath-holds in which a drop of ≥ 3% from baseline is detected</td><td>≥ 80%</td><td>Should</td><td>Guided breath-hold screen in the app (20 s baseline, ≤ 30 s hold, 40 s recovery), team members seated, after approval; results stored per test</td><td>C2</td></tr>
+<tr><td class="k">R6</td><td>Reject motion artifacts</td><td>Lowest SpO₂ reported on synthetic nights with injected motion</td><td>No value below 80% caused by artifact</td><td>Should</td><td>Synthetic nights with motion segments; compare with the true minimum</td><td>C2</td></tr>
+<tr><td class="k">R7</td><td>Agree with clinical scoring</td><td>Sensitivity and specificity of ODI3 ≥ 15 for AHI ≥ 15</td><td>Sensitivity ≥ 85%; specificity ≥ 60%</td><td>Must</td><td>Run the algorithm on the SpO₂ channel of the 25 UCDDB recordings [S9]</td><td>C3</td></tr>
+<tr><td class="k">R8</td><td>Easy to set up</td><td>Setup time; SUS score</td><td>≤ 5 min; SUS ≥ 70; n ≥ 8</td><td>Should</td><td>Usability test with volunteers (Section 3)</td><td>C4</td></tr>
+<tr><td class="k">R9</td><td>Report is understood</td><td>Share of volunteers who correctly state their risk category and next step</td><td>≥ 80%</td><td>Should</td><td>Comprehension questions after reading sample reports</td><td>C4</td></tr>
+<tr><td class="k">R10</td><td>Low cost</td><td>Bill of materials for one device</td><td>≤ ₺1,500</td><td>Must</td><td>Receipts (Section 5)</td><td>C5</td></tr>
+<tr><td class="k">R11</td><td>Protect health data</td><td>Consent, storage location, export and deletion</td><td>Explicit consent before recording; data only on the local server; full export and deletion</td><td>Must</td><td>Functional test of sign-up, export and account deletion; database check after deletion</td><td>C6</td></tr>
+<tr><td class="k">R12</td><td>Never claim a diagnosis</td><td>Pages and printouts carrying the “not a diagnosis” statement</td><td>100%</td><td>Must</td><td>Inspection of every report screen and printout</td><td>C6</td></tr>
+</tbody></table>
+<h3>1.1 Verification status at submission</h3>
+<p>Seven requirements already have results; the five that need people (R1, R5, R8, R9) or receipts (R10) are scheduled for Weeks 9–12.</p>
+<table style="font-size:8.8pt"><thead><tr><th>ID</th><th style="width:44%">Result so far</th><th style="width:14%">Status</th><th>Evidence</th></tr></thead><tbody>
+<tr><td class="k">R2</td><td>No samples lost through a 40 s server freeze and through repeated server restarts; watchdog configured at 30 s. A design review found that the firmware restarted itself after 4 minutes without upload, which would have erased the RAM buffer; this was removed, so the board now only reconnects</td><td>Partly met</td><td>Prototype tests; full 5-minute outage test in Week 11</td></tr>
+<tr><td class="k">R3</td><td>One sample every 38 ms, about 26.3 per second per channel</td><td>Met</td><td>Section 6.1</td></tr>
+<tr><td class="k">R4</td><td>Mean absolute ODI error 3.9%, largest 6.7%, on 12 synthetic 8-hour nights</td><td>Met</td><td>Section 6.3</td></tr>
+<tr><td class="k">R6</td><td>No night reports a lowest SpO₂ below 80%; before the Week 8 fix, 9 of 12 nights did</td><td>Met</td><td>Section 6.3</td></tr>
+<tr><td class="k">R7</td><td>At the planned cut-off ODI3 ≥ 15: sensitivity 79%, specificity 91%. At ODI3 ≥ 10 (leave-one-out): sensitivity 86%, specificity 82%</td><td>Met at the adopted cut-off ODI3 ≥ 10; not at 15</td><td>Section 6.4</td></tr>
+<tr><td class="k">R11</td><td>Consent at sign-up; data only in the local database; export works; deleting an account removed its user, recordings and raw samples</td><td>Met</td><td>Functional test, 2 December 2026</td></tr>
+<tr><td class="k">R12</td><td>Statement present on the home page, the report and the doctor printout</td><td>Met</td><td>Inspection</td></tr>
+</tbody></table>
+</section>
+
+<!-- 2 -->
+<section>
+<h2><span class="n">2</span> Functional Analysis</h2>
+<p>The product splits into eleven functions across three layers: hardware (F1), firmware (F2–F3) and user software (F4–F10), plus validation (F11).</p>
+<div class="box"><b>Product type: hybrid / instrument-based.</b> (a) Physical hardware: a finger-worn MAX30102 PPG sensor wired to an ESP32 board, powered over USB. (b) Embedded firmware: C++ (Arduino) on the ESP32 that reads the sensor, buffers about 5 minutes of samples and uploads them over Wi-Fi. (c) User-facing software: a web application served from the user's laptop (FastAPI and SQLite), used in a browser or in a small Android app that opens the same pages full-screen, for live signal checks, recording, the morning report, trends, the STOP-Bang questionnaire, a guided breath-hold test and data control. The layers communicate over I²C and Wi-Fi with an HTTP/JSON API (Section 8).</div>
+<table style="font-size:8.8pt"><thead><tr><th>#</th><th style="width:17%">Function</th><th style="width:22%">Inputs</th><th style="width:30%">Outputs</th><th>Discipline (owner)</th></tr></thead><tbody>
+<tr><td class="k">F1</td><td>Sense the pulse wave</td><td>Finger tissue lit by red (660 nm) and IR (880 nm) LEDs</td><td>Raw red and IR light intensity (18-bit)</td><td>EE role (Eslemnur Ceylan) with BME (Fardosa Mohamed Ahmed)</td></tr>
+<tr><td class="k">F2</td><td>Digitize and buffer</td><td>Sensor FIFO over I²C</td><td>Time-stamped samples in a 5-minute ring buffer</td><td>CE (Özge Güher)</td></tr>
+<tr><td class="k">F3</td><td>Transmit</td><td>Buffered samples; known Wi-Fi networks</td><td>HTTP POST batches of up to 260 samples; reconnect, mDNS lookup and watchdog restart</td><td>CE (Özge Güher)</td></tr>
+<tr><td class="k">F4</td><td>Receive and store</td><td>Sample batches with device key</td><td>Rows in the SQLite database</td><td>CE (Anıl Aydeniz)</td></tr>
+<tr><td class="k">F5</td><td>Check signal quality live</td><td>Last seconds of samples</td><td>Finger present or not, motion, signal good; guidance text; 30 s check before recording</td><td>CE (Roni Akın) with BME</td></tr>
+<tr><td class="k">F6</td><td>Estimate SpO₂ and heart rate</td><td>Red and IR samples</td><td>SpO₂ and heart rate each second (band-pass 0.7–3.5 Hz, ratio of ratios)</td><td>CE (Roni Akın) with BME</td></tr>
+<tr><td class="k">F7</td><td>Clean and detect events</td><td>Per-second SpO₂, perfusion index</td><td>Artifact-free series; personal baseline; desaturation events; ODI3, ODI4, time below 90%</td><td>CE (Roni Akın); thresholds BME (Fardosa Mohamed Ahmed)</td></tr>
+<tr><td class="k">F8</td><td>Assess risk</td><td>ODI; STOP-Bang answers; profile (age, BMI, neck, sex); optional blood pressure</td><td>Combined category: low / attention / important (“important” when ODI3 ≥ 10, Section 6.4)</td><td>BME (Fardosa Mohamed Ahmed) with CE (Anıl Aydeniz)</td></tr>
+<tr><td class="k">F9</td><td>Report and show trends</td><td>Night results, earlier nights</td><td>Plain-language morning report, printable page for a doctor, 14-night trend</td><td>CE (Anıl Aydeniz)</td></tr>
+<tr><td class="k">F10</td><td>Manage account and consent</td><td>Sign-up, consent, user requests</td><td>Per-user access; data export (JSON); deletion of a night or the whole account</td><td>CE (Anıl Aydeniz)</td></tr>
+<tr><td class="k">F11</td><td>Validate</td><td>Synthetic nights, UCDDB, team recordings, volunteers</td><td>Error rates, sensitivity and specificity, SUS and comprehension scores</td><td>BME (Fardosa Mohamed Ahmed), CE (Roni Akın)</td></tr>
+</tbody></table>
+<p>No team member is an EE student. The electrical work is limited to 3.3 V wiring, LED settings and USB power, and is owned by the Systems Lead with the BME member checking skin contact and optical safety.</p>
+</section>
+
+<!-- 3 -->
+<section>
+<h2><span class="n">3</span> Ergonomics and Human Factors</h2>
+<p>The users are adults aged 30–69 at risk of OSA, often older, overweight and not technically experienced, who set the device up alone at bedtime; the design must therefore keep sleep undisturbed and setup simple.</p>
+<table style="font-size:8.8pt"><thead><tr><th style="width:18%">Factor</th><th style="width:30%">Why it matters for this population</th><th>Design response</th></tr></thead><tbody>
+<tr><td class="k">Comfort of the sensor all night</td><td>A clip that presses too hard for 8 hours causes pain and pressure marks; a loose one falls off when the user turns over.</td><td>Soft hook-and-loop strap instead of tape or a spring clip; sensor on a non-dominant finger; cable routed along the hand to the wrist; 3D-printed clip being designed (Week 11).</td></tr>
+<tr><td class="k">Movement in sleep</td><td>People change position many times a night; each movement creates artifacts and may pull the cable.</td><td>Long, light cable; firmware keeps sending when the finger is off; the report counts only valid seconds and shows the share of valid time.</td></tr>
+<tr><td class="k">Light and noise</td><td>A glowing red LED or a fan can keep the user or partner awake.</td><td>Sensor LEDs are under the finger; no display or sound on the device; once recording starts, the screen switches to a black night mode that shows only a dim clock and the recording status.</td></tr>
+<tr><td class="k">Setup without help</td><td>Many users have limited technical experience; a failed setup wastes a whole night.</td><td>Live signal card with colour <i>and</i> text (“Signal good”, “Place your finger”, “Hold still”); recording starts only after 30 s of good signal; a three-step illustrated guide on first use; a “Not connecting?” checklist when the sensor is offline; the laptop is kept awake during recording; whole setup targeted at ≤ 5 minutes (R8).</td></tr>
+<tr><td class="k">Reading the report</td><td>Users may have presbyopia and no medical training; numbers like ODI mean nothing to them.</td><td>“In short” summary in plain Turkish first, then a numbered “Next steps” list for the result category; each number has a one-line explanation; an A+ button enlarges all text by 15% and a day/night theme can be chosen; a built-in FAQ page with 17 short answers (which doctor to see, why nights differ, what treatment exists), the questions most relevant to the user's result linked from the report; a separate printable page for the doctor (R9).</td></tr>
+<tr><td class="k">Trust and anxiety</td><td>A frightening result can cause anxiety; a reassuring one can delay care.</td><td>Calm wording written with the BME member; every report says it is not a diagnosis and advises seeing a doctor if symptoms are present, whatever the result (R12).</td></tr>
+</tbody></table>
+<p><b>Evidence and its limit.</b> The design responses follow the physiology and clinical rules in Assignment 1 [S3–S5]. Usability and comprehension will be measured in Week 12 with at least 8 volunteers. Volunteers will be students, who are younger and more experienced with technology than the target users; the report will state this limitation.</p>
+</section>
+
+<!-- 4 -->
+<section>
+<h2><span class="n">4</span> Safety, Liability and Ethics</h2>
+<p>Electrical and optical hazards are small because the device is low-voltage and low-power; the main hazards are a wrong result, skin injury from long wear, and misuse of health data.</p>
+<table style="font-size:8.8pt"><thead><tr><th>#</th><th style="width:16%">Hazard</th><th style="width:23%">Example</th><th>Severity</th><th style="width:42%">Mitigation</th></tr></thead><tbody>
+<tr><td class="k">H1</td><td>False reassurance (missed OSA)</td><td>Many artifacts hide desaturations; a low ODI makes the user skip a doctor visit</td><td>High</td><td>Report shows the share of valid time and warns when it is below 4 h; advice to see a doctor whenever symptoms are present; STOP-Bang as an independent second signal</td></tr>
+<tr><td class="k">H2</td><td>False alarm</td><td>Motion artifacts create false drops; the user becomes anxious</td><td>Medium</td><td>Artifact rejection (perfusion index, jump limit, finger detection); category “attention”, not “disease”; calm wording; R6 test</td></tr>
+<tr><td class="k">H3</td><td>Pressure injury or skin irritation</td><td>A tight clip or tape worn for 8 hours</td><td>Medium</td><td>Soft strap; no adhesive on the skin; instructions to stop if painful; sensor cleaned with an alcohol wipe between users</td></tr>
+<tr><td class="k">H4</td><td>Electrical hazard</td><td>Faulty power supply</td><td>Low</td><td>Only 5 V USB from a certified adapter or a laptop; 3.3 V at the sensor; no mains voltage on the body; no charging circuit inside the device</td></tr>
+<tr><td class="k">H5</td><td>Optical or thermal hazard</td><td>LED light or heat on the fingertip</td><td>Low</td><td>LED current 12 mA, pulsed 411 µs at 100 Hz (about 4% duty), so average current is about 0.5 mA per LED (Section 6.5); visible and near-IR light only</td></tr>
+<tr><td class="k">H6</td><td>Health-data breach</td><td>Another person on the network reads someone's nights</td><td>High</td><td>Per-user login; device key for uploads; data only on the local laptop; export and deletion; no cloud service</td></tr>
+</tbody></table>
+<p><b>Liability.</b> The product is a course prototype for pre-screening. It gives no treatment, makes no diagnosis, and every report says so (R12). It will not be sold or distributed outside the course.</p>
+<p><b>AI chat assistant: considered, not included.</b> It would send health data to an outside service, against the local-only design (H6) and KVKK consent, and could make unverified medical statements that weaken R12. The app instead has a fixed FAQ written from clinical guidelines and linked from the report. <i>Future work:</i> an opt-in assistant that receives only anonymised summary numbers and answers within the approved FAQ content.</p>
+<p><b>Human-subjects approval: applies.</b> Overnight recordings and the breath-hold test produce health data from people. The team will apply to the university ethics committee in Week 9, with an informed-consent form, data stored under participant codes and deletion after the course. Until approval, only team members record themselves, with the instructor's agreement. UCDDB is public and anonymised, so its use needs no approval.</p>
+<p><b>Regulatory approval: not for the prototype, but it would apply to a product.</b> A device or software placed on the market to give information used for diagnosis of OSA would be a medical device under the Turkish Medical Device Regulation (aligned with EU MDR 2017/745), most likely class IIa, and would need a notified-body conformity assessment and clinical evaluation. Comparable consumer features required FDA authorization in the US [S10]. KVKK applies now: health data is a special category under Article 6 and is processed only with explicit consent [S11].</p>
+</section>
+
+<!-- 5 -->
+<section>
+<h2><span class="n">5</span> Economic and Market Analysis</h2>
+<p>One device costs about ₺740 in parts, within the ₺1,500 target (R10), because the user's own laptop acts as the server.</p>
+<h3>5.1 Estimated bill of materials (one device)</h3>
+<table style="font-size:8.8pt"><thead><tr><th style="width:32%">Item</th><th style="width:30%">Use</th><th>Qty</th><th>Approx. cost (₺)</th></tr></thead><tbody>
+<tr><td>ESP32 DevKit V1 (ESP-WROOM-32)</td><td>Microcontroller with Wi-Fi</td><td>1</td><td>300</td></tr>
+<tr><td>MAX30102 pulse-oximeter module</td><td>Red and IR PPG sensor</td><td>1</td><td>150</td></tr>
+<tr><td>Jumper wires and 1.5 m cable</td><td>Sensor to board</td><td>1 set</td><td>80</td></tr>
+<tr><td>5 V USB adapter and USB cable</td><td>Power</td><td>1</td><td>150</td></tr>
+<tr><td>Hook-and-loop strap or 3D-printed clip</td><td>Holds the sensor on the finger</td><td>1</td><td>60</td></tr>
+<tr><td>Laptop or PC with Wi-Fi</td><td>Server and web interface</td><td>1</td><td>0 (user already owns)</td></tr>
+<tr><td>Software (Arduino CLI, Python, FastAPI, SQLite)</td><td>Firmware and server</td><td>—</td><td>0 (open source)</td></tr>
+<tr class="total"><td>Total</td><td></td><td></td><td>≈ 740</td></tr>
+</tbody></table>
+<p class="small">Prices are approximate Turkish retail prices and will be replaced by receipts. Team development time is not included.</p>
+<h3>5.2 Comparable existing solutions</h3>
+<table style="font-size:8.8pt"><thead><tr><th style="width:23%">Solution</th><th style="width:26%">What it does</th><th style="width:20%">Access and cost</th><th>Difference from our product</th></tr></thead><tbody>
+<tr><td class="k">In-laboratory polysomnography (PSG)</td><td>Full overnight study: EEG, airflow, effort, SpO₂; gold standard for diagnosis [S3]</td><td>Hospital sleep laboratory; referral and waiting time</td><td>Our product does not replace PSG; it helps decide who should go for one</td></tr>
+<tr><td class="k">Home sleep apnea test (HSAT)</td><td>Airflow, effort and SpO₂ at home; clinically scored</td><td>Prescribed through a clinic</td><td>Clinical-grade and diagnostic; ours is a self-initiated first step at a fraction of the cost</td></tr>
+<tr><td class="k">Wearable ring or wrist oximeters (e.g. Wellue O2Ring)</td><td>Overnight SpO₂ and heart-rate logging with an app</td><td>Consumer purchase; roughly US$180–200 (approximate)</td><td>Similar signal at about five times our parts cost; reports raw oxygen data without a combined questionnaire risk</td></tr>
+<tr><td class="k">Smartwatch sleep-apnea features (Samsung Galaxy Watch, Apple Watch)</td><td>Screen for moderate-to-severe OSA over several nights; not diagnostic</td><td>Require a recent smartwatch; FDA-authorized in the US [S10]</td><td>Confirms the product category; ours needs no smartwatch and keeps data on the user's own computer</td></tr>
+</tbody></table>
+</section>
+
+<!-- 6 -->
+<section>
+<h2><span class="n">6</span> Technical Feasibility</h2>
+<p>The calculations and tests below show that the selected concept can sample, buffer and transmit the signal, count events accurately on known data, and agree with clinical scoring on real patient nights; the open gap is that no full night has yet been recorded with our own sensor (Week 11).</p>
+<h3>6.1 Sampling rate is enough for the pulse wave (R3)</h3>
+<p>The sensor samples at 100 Hz and averages 4 samples, giving about 25–26 samples per second per channel (measured: one sample every 38 ms). Heart rate up to 210 beats/min is 3.5 Hz, the top of the 0.7–3.5 Hz band-pass filter. The Nyquist limit requires more than 2 × 3.5 = 7 samples per second, so the rate has a margin of about 3.6 times. Desaturation events last at least 10 s, so each event spans at least 250 samples and at least 10 per-second SpO₂ values.</p>
+<h3>6.2 Buffer and network load (R2)</h3>
+<div class="formula">7,800 samples (26 /s × 300 s) × 12 bytes = 93,600 bytes ≈ 91 KiB</div>
+<p>Each sample holds three 32-bit numbers (time, red, IR), so a 5-minute ring buffer needs about 91 KiB, which fits in the ESP32's roughly 320 KiB of data RAM. Uploads are sent in batches of up to 260 samples (10 s). At about 30 bytes of JSON per sample, a night of 8 h (about 750,000 samples) is about 22 MB, or about 6 kbit/s — under 0.1% of a 2.4 GHz Wi-Fi link. The prototype has already kept every sample through a 40-second server freeze and through server restarts.</p>
+<h3>6.3 Event detection is accurate on known data (R4, R6)</h3>
+<p>SpO₂ is computed each second from a 4-s window using the ratio of ratios, R = (AC/DC)<sub>red</sub> / (AC/DC)<sub>IR</sub>, and SpO₂ ≈ 110 − 25·R (a literature approximation, not calibrated). Because an event is a drop of ≥ 3% from the person's own baseline (90th percentile of the previous 2 minutes), a constant calibration offset does not change the event count. The team generated 12 synthetic 8-hour nights with a known event rate and a 5-second movement artifact every 20 minutes, and ran the full pipeline from raw red and IR samples (tools/dogrulama_sentetik.py):</p>
+<table style="width:80%"><thead><tr><th>True ODI (events/h)</th><th>Found ODI (3 nights)</th><th>Largest error</th><th>Risk category</th></tr></thead><tbody>
+<tr><td>3</td><td>2.8, 2.8, 2.9</td><td>−6.7%</td><td>Normal, 3/3 correct</td></tr>
+<tr><td>12</td><td>11.6, 11.8, 11.7</td><td>−3.3%</td><td>Mild, 3/3 correct</td></tr>
+<tr><td>18</td><td>17.4, 17.6, 17.3</td><td>−3.9%</td><td>Moderate, 3/3 correct</td></tr>
+<tr><td>35</td><td>33.5, 33.4, 33.4</td><td>−4.6%</td><td>Severe, 3/3 correct</td></tr>
+</tbody></table>
+<p>The mean absolute error is 3.9% and the largest 6.7%, within the 10% target of R4. The small, consistent underestimate comes from events that overlap a movement artifact and are cut below the 10-second minimum.</p>
+<p><b>Motion-artifact fix (R6).</b> With movement every 5 minutes, the first version reported a lowest SpO₂ below 80% on 9 of the 12 nights (worst 50%, against a true minimum of 88%). The cause was single “valid” seconds left between rejected seconds, which the 5-second median then spread into a false deep drop. In Week 8 the cleaning step was changed to (1) also reject 2 seconds on each side of every rejected second and (2) discard any valid stretch shorter than 10 seconds. After the fix, no night reports a value below the true minimum, and the report now leads with the largest drop from the personal baseline instead of the absolute minimum.</p>
+<h3>6.4 Agreement with clinical scoring on real patient nights (R7)</h3>
+<p>UCDDB [S9] contains 25 overnight polysomnography recordings of adults referred for suspected sleep-disordered breathing, each with a clinically scored AHI. It has no raw PPG, so the team applied stages 2–5 of its algorithm (cleaning, baseline, event detection, ODI) unchanged to the hospital oximeter's SpO₂ channel, averaged to one value per second, and compared ODI3 with AHI (tools/dogrulama_ucddb.py). Fourteen subjects have AHI ≥ 15.</p>
+<div class="fig"><svg viewBox="0 0 760 430" xmlns="http://www.w3.org/2000/svg" font-family="Lato, sans-serif" font-size="12">
+<text x="24" y="24" font-size="15" font-weight="700" fill="#17375e">ODI3 follows AHI closely (Spearman 0.87) but runs about 6 events/h lower</text>
+<text x="24" y="42" font-size="11.5" fill="#5f6b7a">25 UCDDB nights; device algorithm applied to the hospital oximeter SpO₂ channel</text>
+<line x1="70.0" y1="56" x2="70.0" y2="370" stroke="#eef1f5"/>
+<text x="70.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">0</text>
+<line x1="136.0" y1="56" x2="136.0" y2="370" stroke="#eef1f5"/>
+<text x="136.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">10</text>
+<line x1="202.0" y1="56" x2="202.0" y2="370" stroke="#eef1f5"/>
+<text x="202.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">20</text>
+<line x1="268.0" y1="56" x2="268.0" y2="370" stroke="#eef1f5"/>
+<text x="268.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">30</text>
+<line x1="334.0" y1="56" x2="334.0" y2="370" stroke="#eef1f5"/>
+<text x="334.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">40</text>
+<line x1="400.0" y1="56" x2="400.0" y2="370" stroke="#eef1f5"/>
+<text x="400.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">50</text>
+<line x1="466.0" y1="56" x2="466.0" y2="370" stroke="#eef1f5"/>
+<text x="466.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">60</text>
+<line x1="532.0" y1="56" x2="532.0" y2="370" stroke="#eef1f5"/>
+<text x="532.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">70</text>
+<line x1="598.0" y1="56" x2="598.0" y2="370" stroke="#eef1f5"/>
+<text x="598.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">80</text>
+<line x1="664.0" y1="56" x2="664.0" y2="370" stroke="#eef1f5"/>
+<text x="664.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">90</text>
+<line x1="730.0" y1="56" x2="730.0" y2="370" stroke="#eef1f5"/>
+<text x="730.0" y="386" text-anchor="middle" fill="#5f6b7a" font-size="11">100</text>
+<line x1="70" y1="370.0" x2="730" y2="370.0" stroke="#eef1f5"/>
+<text x="62" y="374.0" text-anchor="end" fill="#5f6b7a" font-size="11">0</text>
+<line x1="70" y1="325.1" x2="730" y2="325.1" stroke="#eef1f5"/>
+<text x="62" y="329.1" text-anchor="end" fill="#5f6b7a" font-size="11">10</text>
+<line x1="70" y1="280.3" x2="730" y2="280.3" stroke="#eef1f5"/>
+<text x="62" y="284.3" text-anchor="end" fill="#5f6b7a" font-size="11">20</text>
+<line x1="70" y1="235.4" x2="730" y2="235.4" stroke="#eef1f5"/>
+<text x="62" y="239.4" text-anchor="end" fill="#5f6b7a" font-size="11">30</text>
+<line x1="70" y1="190.6" x2="730" y2="190.6" stroke="#eef1f5"/>
+<text x="62" y="194.6" text-anchor="end" fill="#5f6b7a" font-size="11">40</text>
+<line x1="70" y1="145.7" x2="730" y2="145.7" stroke="#eef1f5"/>
+<text x="62" y="149.7" text-anchor="end" fill="#5f6b7a" font-size="11">50</text>
+<line x1="70" y1="100.9" x2="730" y2="100.9" stroke="#eef1f5"/>
+<text x="62" y="104.9" text-anchor="end" fill="#5f6b7a" font-size="11">60</text>
+<line x1="70" y1="56.0" x2="730" y2="56.0" stroke="#eef1f5"/>
+<text x="62" y="60.0" text-anchor="end" fill="#5f6b7a" font-size="11">70</text>
+<line x1="70" y1="370" x2="730" y2="370" stroke="#8a96a6"/><line x1="70" y1="56" x2="70" y2="370" stroke="#8a96a6"/>
+<text x="400.0" y="406" text-anchor="middle" fill="#1d2733">AHI from polysomnography (events/h)</text>
+<text transform="translate(22 213.0) rotate(-90)" text-anchor="middle" fill="#1d2733">ODI3 from our algorithm (events/h)</text>
+<line x1="70.0" y1="370.0" x2="532.0" y2="56.0" stroke="#8a96a6" stroke-dasharray="4 4"/>
+<text x="505.6" y="65.94285714285712" text-anchor="end" fill="#5f6b7a" font-size="11">ODI3 = AHI</text>
+<line x1="169.0" y1="56" x2="169.0" y2="370" stroke="#17375e" stroke-dasharray="2 3"/>
+<text x="174.0" y="68" fill="#17375e" font-size="11">AHI 15 (moderate)</text>
+<line x1="70" y1="325.14285714285717" x2="730" y2="325.14285714285717" stroke="#e8862a" stroke-dasharray="5 3" stroke-width="1.5"/>
+<text x="730" y="320.14285714285717" text-anchor="end" fill="#b85f12" font-size="11">screening cut-off ODI3 ≥ 10</text>
+<circle cx="221.8" cy="288.8" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="406.6" cy="167.7" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="155.8" cy="280.7" r="5" fill="#ffffff" stroke="#c0392b" stroke-width="2.2"/>
+<circle cx="274.6" cy="309.0" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="149.2" cy="343.5" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="103.0" cy="356.5" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="149.2" cy="344.4" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="294.4" cy="241.7" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="122.8" cy="356.1" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="235.0" cy="290.6" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="175.6" cy="293.7" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="307.6" cy="221.5" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="109.6" cy="335.9" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="149.2" cy="304.5" r="5" fill="#ffffff" stroke="#c0392b" stroke-width="2.2"/>
+<circle cx="83.2" cy="369.6" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="175.6" cy="349.8" r="5" fill="#17375e" stroke="#c0392b" stroke-width="2.2"/>
+<circle cx="169.0" cy="293.3" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="155.8" cy="335.5" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="116.2" cy="362.4" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="327.4" cy="262.3" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="228.4" cy="303.6" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="670.6" cy="78.0" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="162.4" cy="344.9" r="5" fill="#ffffff" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="433.0" cy="192.4" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="373.6" cy="184.3" r="5" fill="#17375e" stroke="#17375e" stroke-width="1.3"/>
+<circle cx="470" cy="206" r="5" fill="#17375e" stroke="#17375e"/><text x="480" y="210" fill="#1d2733" font-size="11">AHI ≥ 15</text>
+<circle cx="470" cy="224" r="5" fill="#fff" stroke="#17375e" stroke-width="1.3"/><text x="480" y="228" fill="#1d2733" font-size="11">AHI &lt; 15</text>
+<circle cx="470" cy="242" r="5" fill="#fff" stroke="#c0392b" stroke-width="2.2"/><text x="480" y="246" fill="#1d2733" font-size="11">misclassified at ODI3 ≥ 10 (1 missed, 2 false alarms)</text>
+</svg>
+</div>
+<div class="cap">Figure 1. ODI3 from our algorithm against the clinical AHI for 25 UCDDB nights. Red outlines mark the three nights misclassified at the ODI3 ≥ 10 cut-off.</div>
+<table style="font-size:8.8pt"><thead><tr><th style="width:42%">Measure</th><th>Result</th></tr></thead><tbody>
+<tr><td>Spearman correlation of ODI3 with AHI</td><td>0.87</td></tr>
+<tr><td>ODI3 − AHI</td><td>mean −6.1, standard deviation 6.9 events/h</td></tr>
+<tr><td>Planned cut-off ODI3 ≥ 15 for AHI ≥ 15</td><td>sensitivity 79% (11/14), specificity 91% (10/11)</td></tr>
+<tr><td>Cut-off ODI3 ≥ 10 for AHI ≥ 15, chosen on the same 25 nights</td><td>sensitivity 93% (13/14), specificity 82% (9/11)</td></tr>
+<tr><td>Leave-one-out: cut-off chosen on 24 nights, tested on the 25th, repeated 25 times</td><td>sensitivity 86% (12/14; 95% CI 60–96%), specificity 82% (9/11; 95% CI 52–95%)</td></tr>
+<tr><td>Same severity category (ODI3 and AHI, bands 5/15/30)</td><td>16 of 25</td></tr>
+</tbody></table>
+<p><b>Interpretation.</b> ODI3 runs lower than AHI, as expected: AHI is counted per hour of sleep and also includes hypopneas that end in an arousal without a desaturation, while ODI is counted per hour of valid recording. At the planned cut-off of 15, sensitivity (79%) misses the R7 target of 85%; for a screening tool a missed case is worse than a false alarm, so the team adopted ODI3 ≥ 10 as the “see a doctor” threshold, which met R7 in the leave-one-out estimate. The BME member reviewed this threshold against the literature [S8] and approved it, and it is now implemented in the report: ODI3 ≥ 10 gives the category “important – see a doctor”, ODI3 5–10 gives “attention”. With only 25 nights the confidence intervals are wide, so the threshold will be re-checked on a second public dataset if time allows. This test does not cover the PPG-to-SpO₂ stage; that stage is tested by the breath-hold test (R5) and full nights with our sensor (R1).</p>
+<h3>6.5 Power and optical exposure (H4, H5)</h3>
+<p>The LED current is set to 12 mA with 411 µs pulses at 100 Hz, a duty cycle of 100 × 411 µs = 4.1%, so the average LED current is about 12 × 0.041 ≈ 0.5 mA per LED — far too little to warm the fingertip. The ESP32 with Wi-Fi active draws roughly 100–250 mA; at the upper value a night of 8 h uses about 2 Ah, which a USB adapter supplies without limit and a common 10,000 mAh power bank covers for several nights.</p>
+<h3>6.6 Critical function of each concept</h3>
+<table style="font-size:8.8pt"><thead><tr><th style="width:18%">Concept</th><th style="width:20%">Critical function</th><th>Feasibility finding</th><th style="width:15%">Verdict</th></tr></thead><tbody>
+<tr><td class="k">C1 Finger Oximetry Logger</td><td>Detect ≥ 3% desaturations all night</td><td>6.1–6.5 hold; prototype works end to end; synthetic error ≤ 7%; ODI3 correlates 0.87 with clinical AHI on 25 real nights</td><td>Feasible; prototype exists</td></tr>
+<tr><td class="k">C2 Chest Breathing and Snoring Monitor</td><td>Detect breathing pauses from chest movement</td><td>Chest wall moving about 5 mm at 0.25 Hz gives an acceleration of (2π × 0.25)² × 0.005 ≈ 0.012 m/s² ≈ 1.3 mg. An MPU6050-class sensor has noise of about 0.4 mg in a 1 Hz band (datasheet ≈ 400 µg/√Hz), so the signal-to-noise ratio is only about 3, and any body movement swamps it. Obstructive apneas often continue with chest effort, so they would be missed</td><td>Marginal</td></tr>
+<tr><td class="k">C3 Smartphone Questionnaire and Snore App</td><td>Separate people with and without OSA</td><td>STOP-Bang ≥ 3 has about 93% sensitivity but only about 43% specificity for AHI ≥ 15 [S5]; snoring is common without OSA, so most flagged users would not have OSA</td><td>Feasible to build, weak at the critical function</td></tr>
+</tbody></table>
+</section>
+
+<!-- 7 -->
+<section>
+<h2><span class="n">7</span> Decision Matrix and Selection</h2>
+<p>Concept 1 wins with 4.60 out of 5, ahead of the Smartphone App (3.35) and the Chest Monitor (2.70).</p>
+<p><b>Method.</b> Each concept is scored from 1 (poor) to 5 (excellent) on each criterion. The weighted score is the sum of weight × score, divided by 100. Clinical validity carries the most weight because the real need (Assignment 1, §1.3) is objective overnight evidence, not another questionnaire.</p>
+<table style="font-size:8.8pt"><thead><tr><th style="width:30%">Criterion</th><th>Weight</th><th style="width:22%">Basis for the score</th><th class="c">C1 Finger Oximetry Logger</th><th class="c">C2 Chest Monitor</th><th class="c">C3 Smartphone App</th></tr></thead><tbody>
+<tr><td>Measures the physiological effect of apnea (clinical validity)</td><td>25%</td><td>A1 §1.3; [S4], [S8]</td><td class="c">5</td><td class="c">3</td><td class="c">2</td></tr>
+<tr><td>Technical feasibility with the team's skills by Week 13</td><td>20%</td><td>Section 6</td><td class="c">5</td><td class="c">2</td><td class="c">4</td></tr>
+<tr><td>Can be validated with available data (UCDDB, synthetic, breath-hold)</td><td>15%</td><td>[S9]; Sections 6.3–6.4</td><td class="c">5</td><td class="c">2</td><td class="c">3</td></tr>
+<tr><td>Comfort; sleep not disturbed</td><td>15%</td><td>Section 3</td><td class="c">3</td><td class="c">3</td><td class="c">5</td></tr>
+<tr><td>Cost</td><td>10%</td><td>Section 5</td><td class="c">5</td><td class="c">4</td><td class="c">5</td></tr>
+<tr><td>Privacy and safety</td><td>10%</td><td>Section 4</td><td class="c">4</td><td class="c">2</td><td class="c">3</td></tr>
+<tr><td>Uses hardware, firmware and software skills (course product requirement)</td><td>5%</td><td>Assignment brief</td><td class="c">5</td><td class="c">4</td><td class="c">1</td></tr>
+<tr class="total"><td>Weighted score (out of 5)</td><td>100%</td><td></td><td class="c"><span class="win">4.60</span></td><td class="c">2.70</td><td class="c">3.35</td></tr>
+</tbody></table>
+<p><b>Score notes.</b> C1 loses points only on comfort (a sensor on the finger all night) and on privacy (health data, though stored locally). C2 scores 2 on privacy because it records audio in the bedroom, and 2 on validation because no public dataset matches its signals. C3 is the most comfortable but cannot measure apnea and has low specificity.</p>
+<p><b>Sensitivity.</b> If the feasibility weight (20%) is moved to comfort, C1 scores 4.20, C3 3.55 and C2 2.90, so the ranking does not change. C1 stays first unless comfort carries more weight than clinical validity, which would contradict the real need.</p>
+<h3>7.1 Selected concept and justification</h3>
+<p><b>Selected: Concept 1, Finger Oximetry Logger.</b> It has the highest weighted score and is the only concept that measures the physiological effect of apnea and can be validated against clinical data. From Concept 3 it keeps the STOP-Bang questionnaire as a second, independent risk signal in the report.</p>
+<div class="box"><b>Product architecture (summary; detail in Section 8).</b>
+<ul style="margin-top:4px">
+<li><b>(a) Physical hardware:</b> a MAX30102 PPG sensor on a soft finger strap, wired to an ESP32 DevKit and powered from 5 V USB.</li>
+<li><b>(b) Embedded firmware:</b> C++ on the ESP32: reads the sensor about 26 times per second, keeps a 5-minute ring buffer, uploads batches over Wi-Fi to known networks, finds the server by mDNS, and restarts itself through a 30 s watchdog if it hangs.</li>
+<li><b>(c) User-facing software:</b> a web application served from the user's laptop (Python FastAPI and SQLite), opened in a browser or in the team's Android app (a full-screen WebView that finds the laptop on the Wi-Fi network by itself): live signal check, start and stop of a night with a night mode, morning report with next steps, notes and linked FAQ answers, 14-night trend, STOP-Bang questionnaire, guided breath-hold test, profile, and data export and deletion.</li>
+<li><b>Interfaces:</b> I²C between sensor and ESP32; Wi-Fi with HTTP POST and JSON between ESP32 and server; HTTP and a JSON API between browser and server.</li>
+</ul></div>
+</section>
+
+<!-- 8 -->
+<section>
+<h2><span class="n">8</span> Product Architecture and Risk Register</h2>
+<p>The product has all three layers: a finger sensor and ESP32 (hardware), firmware that buffers and uploads, and a web application that analyses and reports; only health data the user owns ever leaves the device, and only to the user's own laptop.</p>
+<h3>8.1 Architecture</h3>
+<div class="fig">
+<svg viewBox="0 0 760 560" xmlns="http://www.w3.org/2000/svg" font-family="Lato, sans-serif" font-size="13">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a96a6"/></marker></defs>
+<text x="24" y="28" font-size="15" font-weight="700" fill="#17375e">Samples flow from the finger to the user's own laptop; nothing goes to the cloud</text>
+<!-- layer labels -->
+<rect x="24" y="48" width="712" height="118" rx="8" fill="#e9eff6" stroke="#c9d4e2"/>
+<text x="40" y="70" font-weight="700" fill="#17375e">Hardware</text>
+<rect x="24" y="178" width="712" height="118" rx="8" fill="#f6f8fb" stroke="#c9d4e2"/>
+<text x="40" y="200" font-weight="700" fill="#17375e">Embedded firmware (ESP32, C++)</text>
+<rect x="24" y="308" width="712" height="236" rx="8" fill="#fff" stroke="#c9d4e2"/>
+<text x="40" y="330" font-weight="700" fill="#17375e">User-facing software (user's laptop + browser)</text>
+<!-- hardware boxes -->
+<rect x="48" y="82" width="280" height="72" rx="8" fill="#fff" stroke="#8a96a6" stroke-width="1.25"/>
+<text x="64" y="104" font-weight="700" fill="#1d2733">MAX30102 on a finger strap</text>
+<text x="64" y="122" font-size="11.5" fill="#5f6b7a">Red 660 nm and IR 880 nm LEDs, photodiode</text>
+<text x="64" y="138" font-size="11.5" fill="#5f6b7a">18-bit ADC, 100 Hz, average of 4</text>
+<rect x="432" y="82" width="280" height="72" rx="8" fill="#fff" stroke="#8a96a6" stroke-width="1.25"/>
+<text x="448" y="104" font-weight="700" fill="#1d2733">ESP32 DevKit</text>
+<text x="448" y="122" font-size="11.5" fill="#5f6b7a">Dual-core MCU with 2.4 GHz Wi-Fi</text>
+<text x="448" y="138" font-size="11.5" fill="#5f6b7a">5 V USB power; 3.3 V to the sensor</text>
+<!-- firmware boxes -->
+<rect x="48" y="212" width="280" height="72" rx="8" fill="#fff" stroke="#8a96a6" stroke-width="1.25"/>
+<text x="64" y="234" font-weight="700" fill="#1d2733">Core 1: sensor task</text>
+<text x="64" y="252" font-size="11.5" fill="#5f6b7a">Reads the FIFO about 26 times a second</text>
+<text x="64" y="268" font-size="11.5" fill="#5f6b7a">Writes to a 5-minute ring buffer (91 KiB)</text>
+<rect x="432" y="212" width="280" height="72" rx="8" fill="#fff" stroke="#8a96a6" stroke-width="1.25"/>
+<text x="448" y="234" font-weight="700" fill="#1d2733">Core 0: upload task</text>
+<text x="448" y="252" font-size="11.5" fill="#5f6b7a">Known networks, mDNS, batches of 260</text>
+<text x="448" y="268" font-size="11.5" fill="#5f6b7a">Retries; 30 s watchdog restarts on a hang</text>
+<!-- software boxes -->
+<rect x="48" y="346" width="320" height="88" rx="8" fill="#fdf0e3" stroke="#e8862a" stroke-width="2"/>
+<text x="64" y="368" font-weight="700" fill="#1d2733">Server (Python FastAPI + SQLite)</text>
+<text x="64" y="386" font-size="11.5" fill="#1d2733">Stores samples per device and user</text>
+<text x="64" y="402" font-size="11.5" fill="#1d2733">Live: finger, signal quality, SpO₂, heart rate</text>
+<text x="64" y="418" font-size="11.5" fill="#1d2733">Night: artifact cleaning, baseline, ODI, risk</text>
+<rect x="432" y="346" width="280" height="88" rx="8" fill="#fff" stroke="#8a96a6" stroke-width="1.25"/>
+<text x="448" y="368" font-weight="700" fill="#1d2733">Web interface (browser / Android)</text>
+<text x="448" y="386" font-size="11.5" fill="#5f6b7a">Signal card; night mode; breath-hold test</text>
+<text x="448" y="402" font-size="11.5" fill="#5f6b7a">Morning report, trend, doctor printout</text>
+<text x="448" y="418" font-size="11.5" fill="#5f6b7a">STOP-Bang, profile, export and delete</text>
+<rect x="48" y="462" width="320" height="64" rx="8" fill="#fff" stroke="#8a96a6" stroke-width="1.25"/>
+<text x="64" y="484" font-weight="700" fill="#1d2733">Validation tools (offline)</text>
+<text x="64" y="502" font-size="11.5" fill="#5f6b7a">Synthetic nights; UCDDB evaluation</text>
+<!-- arrows -->
+<g fill="none" stroke="#8a96a6" stroke-width="1.25">
+<path d="M328 118H432" marker-end="url(#a)"/>
+<path d="M572 154V212" marker-end="url(#a)"/>
+<path d="M328 248H432" marker-end="url(#a)"/>
+<path d="M572 284V310H208V346" marker-end="url(#a)"/>
+<path d="M368 390H432" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M208 434V462" marker-end="url(#a)" marker-start="url(#a)"/>
+</g>
+<text x="380" y="110" text-anchor="middle" font-size="11.5" fill="#5f6b7a">I1 · I²C</text>
+<text x="582" y="188" font-size="11.5" fill="#5f6b7a">runs on</text>
+<text x="380" y="240" text-anchor="middle" font-size="11.5" fill="#5f6b7a">buffer</text>
+<text x="400" y="303" text-anchor="middle" font-size="11.5" fill="#5f6b7a">I2 · Wi-Fi, HTTP POST /api/samples (JSON + device key)</text>
+<text x="400" y="382" text-anchor="middle" font-size="11.5" fill="#5f6b7a">I3</text>
+<text x="218" y="452" font-size="11.5" fill="#5f6b7a">same algorithm code</text>
+</svg></div>
+<div class="cap">Figure 2. Product architecture: hardware, firmware and user software layers and their interfaces. The server holds the only copy of the data, on the user's laptop.</div>
+<table style="font-size:8.8pt"><thead><tr><th>Interface</th><th style="width:30%">From → to</th><th>Mechanism and data</th></tr></thead><tbody>
+<tr><td class="k">I1</td><td>MAX30102 → ESP32</td><td>I²C bus (SDA pin 21, SCL pin 22); 18-bit red and IR values read from the sensor FIFO</td></tr>
+<tr><td class="k">I2</td><td>ESP32 → server</td><td>Wi-Fi 2.4 GHz; HTTP POST <code>/api/samples</code> with a JSON batch of up to 260 samples (time, red, IR) and a device-key header; server found by mDNS name or a configured IP</td></tr>
+<tr><td class="k">I3</td><td>Browser ↔ server</td><td>HTTP with a JSON API (<code>/api/live</code>, recordings, report, profile, account export and deletion); cookie session per user</td></tr>
+<tr><td class="k">I4</td><td>Laptop ↔ ESP32 (setup only)</td><td>USB serial for flashing firmware and debugging; not used during a night</td></tr>
+<tr><td class="k">I5</td><td>Android app ↔ server</td><td>Same pages as I3 in a full-screen WebView over Wi-Fi; the app scans the local network for the server on port 8003 at first start</td></tr>
+</tbody></table>
+<h3>8.2 Updated risk register</h3>
+<p>Risks R-1 to R-4 come from Assignment 1; R-5 to R-10 were found while building, testing and analysing the prototype.</p>
+<table style="font-size:8.5pt"><thead><tr><th>ID</th><th style="width:22%">Risk</th><th>Likelihood</th><th>Impact</th><th style="width:37%">Mitigation / fallback</th><th>Owner</th></tr></thead><tbody>
+<tr><td class="k">R&#8209;1</td><td>Motion and loss of contact create false desaturations</td><td>Medium (was High)</td><td>Medium</td><td>Fixed in Week 8 on synthetic data (Section 6.3): wider rejection margins, short valid stretches discarded, report leads with drop from baseline. Still to be checked on real nights with our sensor (R1)</td><td>Roni Akın</td></tr>
+<tr><td class="k">R&#8209;2</td><td>SpO₂ not calibrated against a reference oximeter</td><td>High</td><td>Medium</td><td>Screening based on drops from the personal baseline; “approximate” note in the report; formula stated on the doctor printout</td><td>Fardosa Mohamed Ahmed</td></tr>
+<tr><td class="k">R&#8209;3</td><td>Result read as a diagnosis</td><td>Medium</td><td>High</td><td>R12 statement on every page; doctor advice whenever symptoms are present; comprehension test (R9)</td><td>Fardosa Mohamed Ahmed</td></tr>
+<tr><td class="k">R&#8209;4</td><td>Ethics approval late</td><td>Medium</td><td>Medium</td><td>Apply in Week 9; UCDDB and synthetic tests do not need approval; limitation reported</td><td>Fardosa Mohamed Ahmed</td></tr>
+<tr><td class="k">R&#8209;5</td><td>Laptop sleeps or Wi-Fi drops during the night</td><td>Medium</td><td>Medium</td><td>Laptop kept awake while recording; 5-minute buffer; Wi-Fi reconnect every 1 min without a restart, so buffered data is kept; up to three known networks (home, phone hotspot, second router)</td><td>Özge Güher</td></tr>
+<tr><td class="k">R&#8209;6</td><td>Network only on 5 GHz, which the ESP32 cannot use</td><td>Medium</td><td>Low</td><td>Setup guide: enable 2.4 GHz or “maximize compatibility” on a hotspot; second known network</td><td>Özge Güher</td></tr>
+<tr><td class="k">R&#8209;7</td><td>UCDDB tests only stages 2–5; our PPG-to-SpO₂ stage is untested on real desaturations</td><td>Medium</td><td>Medium</td><td>UCDDB evaluation done (Section 6.4); PPG-to-SpO₂ stage tested with breath-holds (R5) and full nights (R1)</td><td>Roni Akın</td></tr>
+<tr><td class="k">R&#8209;8</td><td>Skin pigmentation or low perfusion bias the signal [S7]</td><td>Medium</td><td>Medium</td><td>Use drops, not absolute values; perfusion-index check; state the limitation</td><td>Fardosa Mohamed Ahmed</td></tr>
+<tr><td class="k">R&#8209;9</td><td>Health data exposed on a shared network</td><td>Low</td><td>High</td><td>Per-user login; device key; no cloud; export and deletion; raw data not linked to a night deleted automatically</td><td>Anıl Aydeniz</td></tr>
+<tr><td class="k">R&#8209;10</td><td>Screening cut-off (ODI3 ≥ 10) chosen on only 25 nights; true sensitivity may be lower</td><td>Medium</td><td>High</td><td>Leave-one-out estimate reported with confidence intervals; threshold reviewed and approved by the BME member; check on a second public dataset if time allows; report always advises a doctor when symptoms are present</td><td>Fardosa Mohamed Ahmed, Roni Akın</td></tr>
+</tbody></table>
+</section>
+
+<!-- refs -->
+<section>
+<h2>References</h2>
+<table class="refs" style="font-size:8.2pt"><thead><tr><th style="width:7%">#</th><th>Source (full citation)</th></tr></thead><tbody>
+<tr><td class="k">S1</td><td>Benjafield, A. V. et al., Estimation of the global prevalence and burden of obstructive sleep apnoea: a literature-based analysis, Lancet Respiratory Medicine 7(8), 687–698, 2019</td></tr>
+<tr><td class="k">S2</td><td>Young, T. et al., Estimation of the clinically diagnosed proportion of sleep apnea syndrome in middle-aged men and women, Sleep 20(9), 705–706, 1997</td></tr>
+<tr><td class="k">S3</td><td>Kapur, V. K. et al., Clinical Practice Guideline for Diagnostic Testing for Adult Obstructive Sleep Apnea, Journal of Clinical Sleep Medicine 13(3), 479–504, 2017</td></tr>
+<tr><td class="k">S4</td><td>American Academy of Sleep Medicine, AASM Manual for the Scoring of Sleep and Associated Events, current version</td></tr>
+<tr><td class="k">S5</td><td>Chung, F. et al., STOP Questionnaire: a tool to screen patients for obstructive sleep apnea, Anesthesiology 108(5), 812–821, 2008</td></tr>
+<tr><td class="k">S6</td><td>Analog Devices (Maxim Integrated), MAX30102 High-Sensitivity Pulse Oximeter and Heart-Rate Sensor, datasheet</td></tr>
+<tr><td class="k">S7</td><td>Sjoding, M. W. et al., Racial bias in pulse oximetry measurement, New England Journal of Medicine 383, 2477–2478, 2020</td></tr>
+<tr><td class="k">S8</td><td>Overnight oximetry diagnostic-accuracy studies, e.g. pmc.ncbi.nlm.nih.gov/articles/PMC11217622 and JMIR 2026, jmir.org/2026/1/e80349</td></tr>
+<tr><td class="k">S9</td><td>Goldberger, A. L. et al., PhysioBank, PhysioToolkit and PhysioNet, Circulation 101(23), 2000; St. Vincent's University Hospital / University College Dublin Sleep Apnea Database (UCDDB), physionet.org</td></tr>
+<tr><td class="k">S10</td><td>Samsung Newsroom, Samsung's sleep apnea feature on Galaxy Watch authorized by the US FDA, February 2024, news.samsung.com</td></tr>
+<tr><td class="k">S11</td><td>Law No. 6698 on the Protection of Personal Data (KVKK), Republic of Türkiye, 2016, Article 6</td></tr>
+</tbody></table>
+
+<h3 class="lbl">Team Declaration</h3>
+<p class="small">All listed team members confirm they have reviewed and contributed to this analysis, including the decision-matrix weights and scores.</p>
+<table><thead><tr><th style="width:38%">Name</th><th style="width:38%">Signature</th><th>Date</th></tr></thead><tbody>
+<tr><td>Özge Güher</td><td>Özge Güher</td><td>2 December 2026</td></tr>
+<tr><td>Eslemnur Ceylan</td><td>Eslemnur Ceylan</td><td>2 December 2026</td></tr>
+<tr><td>Roni Akın</td><td>Roni Akın</td><td>2 December 2026</td></tr>
+<tr><td>Anıl Aydeniz</td><td>Anıl Aydeniz</td><td>2 December 2026</td></tr>
+<tr><td>Fardosa Mohamed Ahmed</td><td>Fardosa Mohamed Ahmed</td><td>2 December 2026</td></tr>
+</tbody></table>
+<p style="margin-top:18px"><b style="color:var(--navy)">AI tool disclosure:</b> Claude (Anthropic), an AI assistant, was used to draft the structure and text of this analysis, to check the feasibility arithmetic in Section 6, to find sources, and to help write parts of the prototype firmware, server, web and Android code. Gemini (Google), an AI assistant, was used once to review the documents and code; the team checked each of its suggestions before applying it. The team reviewed and edited all content, set the final decision-matrix weights and scores, and checked every cited source.</p>
+<p class="small" style="margin-top:10px">Instructor use only — this analysis will be assessed as part of Assignment 2 (30%): requirements, functional analysis, human factors, safety, economics, technical feasibility, decision matrix and product architecture.</p>
+</section>
+</body></html>

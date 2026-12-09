@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Team24 Assignment 1 Proposal</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+
+<div class="top">
+  <div class="disc"><span>Electrical Engineering</span> <span>Computer Engineering</span> <span>Biomedical Engineering</span></div>
+  <h1>Interdisciplinary Design Project</h1>
+  <div class="sub">Project Proposal</div>
+  <div class="corr">Corresponds to Assignment 1 (due Week 5): problem definition, need statement, success criteria, information-gathering summary and candidate concepts.</div>
+</div>
+
+<h3 class="lbl">Project and Team Information</h3>
+<table class="kv"><tbody>
+<tr><td>Project title</td><td>Low-Cost Home Pre-Screening Device for Obstructive Sleep Apnea Based on Overnight Pulse Oximetry</td></tr>
+<tr><td>Team number / name</td><td>Team 24</td></tr>
+<tr><td>Submission date</td><td>2 December 2026</td></tr>
+<tr><td>Course / instructor</td><td>1400411003 Interdisciplinary Design Project, Section 2 — Instructor: Naim Mahmood Musleh Ajlouni</td></tr>
+</tbody></table>
+
+<h3 class="lbl">Team Members</h3>
+<table><thead><tr><th style="width:27%">Name</th><th style="width:18%">Discipline</th><th style="width:33%">Role</th><th>Email</th></tr></thead><tbody>
+<tr><td>Özge Güher</td><td>Software Eng. (SE)</td><td>Team Leader / Coordinator; embedded firmware and integration</td><td>220504031@st.atlas.edu.tr</td></tr>
+<tr><td>Eslemnur Ceylan</td><td>Software Eng. (SE)</td><td>Systems Lead (hardware assembly, wiring, power, finger clip)</td><td>2205023@st.atlas.edu.tr</td></tr>
+<tr><td>Roni Akın</td><td>Software Eng. (SE)</td><td>Signal-Processing Lead (SpO₂, heart rate, desaturation detection)</td><td>2205010@st.atlas.edu.tr</td></tr>
+<tr><td>Anıl Aydeniz</td><td>Software Eng. (SE)</td><td>Software and Data Lead (server, database, web report)</td><td>2205045@st.atlas.edu.tr</td></tr>
+<tr><td>Fardosa Mohamed Ahmed</td><td>BME</td><td>Physiology, Human Factors and Validation Lead</td><td>240506532@st.atlas.edu.tr</td></tr>
+</tbody></table>
+
+<!-- 1 -->
+<section>
+<h2><span class="n">1</span> Problem Definition and Real Need</h2>
+<h3>1.1 Context and affected stakeholders</h3>
+<div class="box">
+<p><b>Primary users:</b> adults aged 30–69 who may have obstructive sleep apnea (OSA): people who snore loudly, feel sleepy during the day, have had breathing pauses noticed by a partner, or have risk factors such as obesity, a large neck circumference or high blood pressure. Many are older or not technically experienced, and they will use the device alone at home, in their own bed.</p>
+<p><b>Setting:</b> one or more ordinary nights at home, before any visit to a sleep clinic. The user sets the device up in the evening and reads a short report in the morning.</p>
+<p><b>Secondary stakeholders:</b> family doctors and sleep clinics, which receive better-informed referrals; bed partners, who often notice the symptoms first; and the health system, which carries the cost of untreated OSA (cardiovascular disease, traffic accidents, lost productivity).</p>
+</div>
+<h3>1.2 Apparent need</h3>
+<div class="box"><p>Sleep apnea is diagnosed with polysomnography (PSG), which is expensive and hard to reach, so the team should build a cheaper polysomnography machine that diagnoses sleep apnea at home.</p></div>
+<h3>1.3 Real need (evidence-based)</h3>
+<div class="box">
+<p>An estimated 936 million adults aged 30–69 have OSA worldwide, 425 million of them moderate to severe [S1], yet most are never diagnosed: in an early cohort, 82% of men and 93% of women with moderate-to-severe OSA had no diagnosis [S2]. The bottleneck is not a missing diagnostic device but the first step: people do not know their symptoms matter, and an overnight study in a sleep laboratory is a large step to take on suspicion alone. A student team also cannot build or certify a diagnostic PSG; clinical guidelines state that diagnosis requires PSG or a validated home sleep apnea test interpreted by a clinician, and that questionnaires alone are not enough [S3].</p>
+<p>The most characteristic overnight sign of OSA that a cheap sensor can record is repeated oxygen desaturation: each apnea or hypopnea is usually followed by a drop in blood oxygen of 3% or more [S4]. The oxygen desaturation index (ODI) from overnight pulse oximetry has high sensitivity for moderate-to-severe OSA but only moderate specificity [S8], which makes it suitable for screening, not diagnosis. A validated questionnaire (STOP-Bang) adds risk factors the sensor cannot see [S5].</p>
+<p><b>Real need:</b> adults who may have OSA need a low-cost, easy, private way to collect objective overnight evidence at home, combined with a validated risk questionnaire, so that they know whether to seek a clinical sleep study. The product must say clearly that it does not diagnose.</p>
+</div>
+<h3>1.4 Problem statement</h3>
+<div class="box"><p>Enable adults with symptoms or risk factors of obstructive sleep apnea to obtain, at home and at low cost, a reliable overnight measure of oxygen desaturation events combined with a validated risk questionnaire, so that they can decide whether to seek clinical diagnosis — without the product itself diagnosing.</p></div>
+</section>
+
+<!-- 2: 1.4'ten sonra aynı sayfada başlar, sayfa 3 boş kalmasın -->
+<section style="break-before: auto; margin-top: 26px">
+<h2><span class="n">2</span> Information Gathered</h2>
+<h3>2.1 Research questions</h3>
+<ol class="rq">
+<li>Which overnight signal can a low-cost home device record without disturbing sleep, and how well does it reflect apnea and hypopnea events scored on polysomnography?</li>
+<li>What clinical thresholds define a desaturation event and the severity categories (ODI or AHI &lt; 5, 5–15, 15–30, ≥ 30 per hour), and what do the STOP-Bang cut-offs mean?</li>
+<li>What limits the accuracy of a low-cost photoplethysmography (PPG) sensor such as the MAX30102 — motion, low perfusion, finger contact, skin pigmentation — and how can the team test the device without a commercial reference oximeter?</li>
+</ol>
+<h3>2.2 Sources consulted and key findings</h3>
+<table style="font-size:8.9pt"><thead><tr><th style="width:31%">Source (full citation)</th><th style="width:14%">Type</th><th>Key finding and relevance</th></tr></thead><tbody>
+<tr><td>[S1] Benjafield, A. V. et al., Estimation of the global prevalence and burden of obstructive sleep apnoea: a literature-based analysis, Lancet Respiratory Medicine 7(8), 687–698, 2019</td><td>Data / paper</td><td>936 million adults aged 30–69 have mild-to-severe OSA and 425 million moderate-to-severe. Shows the size of the problem. (The study was funded by a device company, ResMed, which the team notes.)</td></tr>
+<tr><td>[S2] Young, T. et al., Estimation of the clinically diagnosed proportion of sleep apnea syndrome in middle-aged men and women, Sleep 20(9), 705–706, 1997</td><td>Paper</td><td>82% of men and 93% of women with moderate-to-severe OSA were undiagnosed. The real gap is the first step towards diagnosis.</td></tr>
+<tr><td>[S3] Kapur, V. K. et al., Clinical Practice Guideline for Diagnostic Testing for Adult Obstructive Sleep Apnea, Journal of Clinical Sleep Medicine 13(3), 479–504, 2017 (AASM)</td><td>Clinical guideline</td><td>Diagnosis requires PSG or a home sleep apnea test; questionnaires and prediction tools must not be used alone. Our product is therefore positioned as pre-screening only.</td></tr>
+<tr><td>[S4] American Academy of Sleep Medicine, AASM Manual for the Scoring of Sleep and Associated Events, current version</td><td>Standard</td><td>A hypopnea is scored with a ≥ 3% oxygen desaturation; events last ≥ 10 s. These numbers become our event definition (3% drop, ≥ 10 s) and severity bands.</td></tr>
+<tr><td>[S5] Chung, F. et al., STOP Questionnaire: a tool to screen patients for obstructive sleep apnea, Anesthesiology 108(5), 812–821, 2008</td><td>Paper</td><td>STOP-Bang (8 yes/no items) with score ≥ 3 has high sensitivity for moderate and severe OSA but low specificity. Added to the report as a second, independent risk signal.</td></tr>
+<tr><td>[S6] Analog Devices (Maxim Integrated), MAX30102 High-Sensitivity Pulse Oximeter and Heart-Rate Sensor, datasheet</td><td>Datasheet</td><td>Red (660 nm) and infrared (880 nm) LEDs, 18-bit ADC, I²C output, sample rates up to 3,200 Hz. Confirms the sensor can deliver the raw red and IR signals needed for SpO₂.</td></tr>
+<tr><td>[S7] Sjoding, M. W. et al., Racial bias in pulse oximetry measurement, New England Journal of Medicine 383, 2477–2478, 2020</td><td>Paper</td><td>Pulse oximeters overestimate SpO₂ more often in patients with darker skin. Absolute SpO₂ values from a low-cost sensor are uncertain, so the team relies on drops from the person's own baseline (ODI) rather than absolute values.</td></tr>
+<tr><td>[S8] Overnight oximetry diagnostic-accuracy studies, e.g. PMC11217622 and the 2026 JMIR review (jmir.org/2026/1/e80349)</td><td>Papers</td><td>ODI3 shows sensitivity above 90% for moderate-to-severe OSA but specificity of roughly 40–60%, depending on the cut-off. ODI is suitable for screening, not diagnosis.</td></tr>
+<tr><td>[S9] Goldberger, A. L. et al., PhysioBank, PhysioToolkit and PhysioNet, Circulation 101(23), 2000; St. Vincent's University Hospital / University College Dublin Sleep Apnea Database (UCDDB), physionet.org</td><td>Dataset</td><td>25 overnight PSG recordings with SpO₂ and scored apnea events. Lets the team test its algorithm against clinical scoring without recruiting patients.</td></tr>
+<tr><td>[S10] Samsung, Sleep apnea feature on Galaxy Watch authorized by the US FDA (De Novo), February 2024, news.samsung.com</td><td>Prior work / product</td><td>A consumer wearable was authorized to screen for moderate-to-severe OSA over two nights, stated as not diagnostic. Confirms that home pre-screening is a recognised product category, and that such claims are regulated.</td></tr>
+<tr><td>[S11] Law No. 6698 on the Protection of Personal Data (KVKK), Republic of Türkiye, 2016, Article 6</td><td>Regulation</td><td>Health data is a special category that may be processed only with explicit consent. The product needs explicit consent, local storage, and data export and deletion.</td></tr>
+</tbody></table>
+</section>
+
+<!-- 3 -->
+<section>
+<h2><span class="n">3</span> Preliminary Criteria for Success</h2>
+<table><thead><tr><th>#</th><th style="width:42%">Criterion</th><th>How it will be checked / measured</th></tr></thead><tbody>
+<tr><td class="k">1</td><td>Reliable overnight recording: the device records red and IR PPG all night at home without losing data, even if Wi-Fi drops briefly.</td><td>Three full nights by team members: at least 6 h recorded per night, at least 80% of seconds valid (finger on, no motion artifact), and no samples lost during a forced network outage of up to 5 minutes.</td></tr>
+<tr><td class="k">2</td><td>Correct detection of desaturation events: the algorithm counts ≥ 3% oxygen drops lasting ≥ 10 s and reports ODI.</td><td>Synthetic nights with a known number of events (3–35 per hour): ODI error at most 10%. Voluntary breath-hold test by team members: a drop of at least 3% detected in at least 80% of trials.</td></tr>
+<tr><td class="k">3</td><td>Agreement with clinical scoring: the ODI-based risk category agrees with polysomnography.</td><td>UCDDB PSG recordings [S9]: for AHI ≥ 15, sensitivity at least 85% and specificity at least 60%.</td></tr>
+<tr><td class="k">4</td><td>Usable by a non-expert at home: setup, recording and the morning report are understandable without help.</td><td>Usability test with at least 8 volunteers: setup in 5 minutes or less, SUS score of 70 or more, and at least 80% correctly state their risk category and next step after reading the report.</td></tr>
+<tr><td class="k">5</td><td>Low cost: much cheaper than existing home options.</td><td>Bill of materials for one device at most ₺1,500, using a laptop or PC the user already has as the server.</td></tr>
+<tr><td class="k">6</td><td>Privacy and honesty: health data stays under the user's control and the product never claims to diagnose.</td><td>Explicit KVKK consent before any recording; data stored only on the local server; full export and deletion work; every report and printout states that it is not a diagnosis.</td></tr>
+</tbody></table>
+
+<h2 style="margin-top:26px"><span class="n">4</span> Project Scope Test</h2>
+<table><thead><tr><th style="width:21%">Test</th><th>Justification</th></tr></thead><tbody>
+<tr><td class="k">Interdisciplinary</td><td><b>Software Engineering (covers the CE role):</b> ESP32 firmware (sensor driver, buffering, Wi-Fi), signal processing (SpO₂, heart rate, desaturation detection), server, database and web report. <b>BME:</b> physiology of OSA and oxygen desaturation, PPG and pulse-oximetry principles, clinical thresholds, STOP-Bang, validation protocol and ethics. <b>EE:</b> no EE student on the team; the electrical work (3.3 V sensor wiring, I²C bus, LED current and power supply) is small and is covered by the Systems Lead with BME support (see Section 6).</td></tr>
+<tr><td class="k">Feasible</td><td>The critical function is: record red and IR PPG all night, compute SpO₂ each second and count desaturation events. It is built on low-cost, documented parts (ESP32, MAX30102, open-source sensor library, Python). By Week 8 the sensor streams over Wi-Fi and live SpO₂ and heart rate are shown; by Week 11 full overnight reports can be produced.</td></tr>
+<tr><td class="k">Testable</td><td>Clinical rules give numeric thresholds (3% drop, 10 s, severity bands). Synthetic nights give known event counts; UCDDB gives PSG-scored nights; breath-hold tests give real desaturations; user tests give setup time, SUS and comprehension scores (Section 3).</td></tr>
+<tr><td class="k">Safe</td><td>The device runs from a 5 V USB supply and touches the skin only with a low-power optical sensor; there is no mains voltage at the body. It gives no treatment and makes no diagnosis. Health data is processed only with explicit consent. Recordings on anyone other than team members, and the breath-hold test, will happen only with instructor approval and any required ethics approval.</td></tr>
+<tr><td class="k">Resourced</td><td>ESP32 DevKit and MAX30102 module (bought), jumper wires, USB supply, finger strap; team laptops; Arduino CLI and the SparkFun MAX30105 library; Python, FastAPI and SQLite; the public UCDDB dataset. Not yet secured: ethics approval for volunteers, and a 3D-printed finger clip.</td></tr>
+<tr><td class="k">Designed</td><td>The team must design: (1) a firmware buffer and upload scheme that loses no data when Wi-Fi drops; (2) a per-second SpO₂ and heart-rate estimator that is robust to motion and poor contact; (3) a desaturation-detection algorithm with a personal baseline; (4) a risk rule that combines ODI with STOP-Bang; (5) a morning report a non-expert understands; (6) consent, export and deletion that satisfy KVKK.</td></tr>
+</tbody></table>
+</section>
+
+<!-- 5 -->
+<section>
+<h2><span class="n">5</span> Candidate Concepts</h2>
+<h3>Concept 1</h3>
+<table class="kv concept"><tbody>
+<tr><td>Short name</td><td>Finger Oximetry Logger (ESP32 + MAX30102 + web report)</td></tr>
+<tr><td>Description</td><td>A finger-worn MAX30102 sensor connected to an ESP32 records red and IR PPG all night. The ESP32 buffers the samples and sends them over Wi-Fi to a small server on the user's laptop. The server computes SpO₂ and heart rate each second, removes motion artifacts, counts desaturation events (ODI) against a personal baseline, and combines the result with a STOP-Bang questionnaire into a plain-language morning report with a printable page for a doctor.</td></tr>
+<tr><td>Key advantage</td><td>Records the physiological effect of apnea directly (oxygen drops), uses a signal that can be checked against public PSG data, and costs a fraction of commercial devices.</td></tr>
+<tr><td>Key risk / open question</td><td>Finger motion and loss of contact during sleep create false drops; the SpO₂ formula is not calibrated against a reference oximeter, so absolute values are approximate.</td></tr>
+</tbody></table>
+<h3>Concept 2</h3>
+<table class="kv concept"><tbody>
+<tr><td>Short name</td><td>Chest Breathing and Snoring Monitor</td></tr>
+<tr><td>Description</td><td>A small chest-worn unit with an accelerometer (e.g. MPU6050) measures breathing movement, and a microphone records snoring. Pauses in chest movement of 10 s or more and snoring patterns are counted as possible apnea events and shown in a morning report.</td></tr>
+<tr><td>Key advantage</td><td>Measures breathing effort and pauses directly, and snoring is a symptom users recognise.</td></tr>
+<tr><td>Key risk / open question</td><td>Chest motion during breathing is small and easily hidden by body movement; obstructive apneas often continue with chest effort, so pauses in movement miss them; audio recording raises privacy concerns; there is no matching public dataset for validation.</td></tr>
+</tbody></table>
+<h3>Concept 3</h3>
+<table class="kv concept"><tbody>
+<tr><td>Short name</td><td>Smartphone Questionnaire and Snore App</td></tr>
+<tr><td>Description</td><td>A mobile app with the STOP-Bang questionnaire and overnight snoring detection through the phone microphone placed beside the bed. It estimates risk from the answers and the amount of snoring, with no custom hardware.</td></tr>
+<tr><td>Key advantage</td><td>Nothing to build or buy; easy to distribute and comfortable, since nothing is worn.</td></tr>
+<tr><td>Key risk / open question</td><td>No physiological measurement of apnea: snoring is common without OSA, and STOP-Bang alone has low specificity [S5], so many users would be wrongly flagged. Also software-only, so it does not use the team's hardware skills.</td></tr>
+</tbody></table>
+</section>
+
+<!-- 6 -->
+<section>
+<h2><span class="n">6</span> Interdisciplinary Contribution Plan</h2>
+<p><b style="color:var(--navy)">Product-type declaration:</b> Hybrid / instrument-based. The leading concept (Concept 1) is a physical instrument (finger PPG sensor and ESP32) with embedded firmware, paired with user-facing web software that shows live signal quality, records nights and produces the morning report. The layers communicate over I²C (sensor to ESP32) and Wi-Fi with an HTTP/JSON API (ESP32 to server, server to browser). This declaration may change after Assignment 2.</p>
+<table><thead><tr><th style="width:15%">Discipline</th><th>Planned contribution</th><th style="width:24%">Responsible team member(s)</th></tr></thead><tbody>
+<tr><td class="k">Electrical Engineering</td><td>No EE student on the team. The electrical work is limited to low-voltage parts: wiring the MAX30102 to the ESP32 at 3.3 V over I²C, choosing LED current and sample settings, USB power, and a safe, comfortable finger clip. This will be carried out by the Systems Lead, with the BME member checking optical and skin-contact aspects.</td><td>Eslemnur Ceylan (with Fardosa Mohamed Ahmed)</td></tr>
+<tr><td class="k">Computer Engineering</td><td>The four Software Engineering students on the team cover this discipline. ESP32 firmware (sensor driver, dual-core buffering, Wi-Fi upload, watchdog); signal processing (band-pass filtering, ratio-of-ratios SpO₂, heart rate, artifact rejection, baseline and ODI); FastAPI server and SQLite database; web interface (live signal card, recording, morning report, trends, account and consent); test tools (synthetic nights, UCDDB evaluation).</td><td>Özge Güher (firmware, integration), Roni Akın (signal processing), Anıl Aydeniz (server, web), Eslemnur Ceylan (hardware interface)</td></tr>
+<tr><td class="k">Biomedical Engineering</td><td>Physiology of OSA and oxygen desaturation; principles and limits of pulse oximetry; selection of clinical thresholds (3% drop, 10 s, severity bands) and STOP-Bang scoring; wording of the risk messages; validation protocol (UCDDB comparison, breath-hold test, usability and comprehension test); safety, ethics and KVKK review.</td><td>Fardosa Mohamed Ahmed</td></tr>
+</tbody></table>
+</section>
+
+<!-- 7 -->
+<section>
+<h2><span class="n">7</span> Preliminary Project Timeline</h2>
+<table><thead><tr><th style="width:9%">Week(s)</th><th>Planned milestone</th><th style="width:27%">Owner(s)</th></tr></thead><tbody>
+<tr><td class="k">5</td><td>Project proposal submitted (this document) — Assignment 1</td><td>Whole team</td></tr>
+<tr><td class="k">6–7</td><td>Hardware bring-up (I²C scan, raw red/IR stream); first SpO₂ and heart-rate estimates; Wi-Fi upload to the server; download UCDDB; prepare synthetic-night generator; draft STOP-Bang wording and validation protocol.</td><td>Özge Güher, Eslemnur Ceylan (hardware, firmware); Roni Akın (signal); Fardosa Mohamed Ahmed (protocol)</td></tr>
+<tr><td class="k">8</td><td>Requirements, decision matrix and selected concept submitted — Assignment 2</td><td>Whole team</td></tr>
+<tr><td class="k">9–10</td><td>Overnight report algorithm (artifact cleaning, baseline, ODI); UCDDB evaluation; signal-quality check before recording; accounts, consent, STOP-Bang and report pages; firmware buffering and watchdog.</td><td>Roni Akın (algorithm, UCDDB); Anıl Aydeniz (server, report); Özge Güher (firmware); Fardosa Mohamed Ahmed (thresholds, texts)</td></tr>
+<tr><td class="k">11</td><td>Integrated prototype: three full-night recordings by team members; fix motion-artifact and contact problems; finger-clip improvements.</td><td>Özge Güher (integration), Eslemnur Ceylan, Roni Akın, Anıl Aydeniz</td></tr>
+<tr><td class="k">12</td><td>Verification against Section 3: synthetic and UCDDB accuracy, breath-hold test, network-outage test, usability and comprehension test with SUS; analysis and fixes.</td><td>Fardosa Mohamed Ahmed (user tests, analysis); Roni Akın, Anıl Aydeniz (automated tests); Özge Güher (fixes, report)</td></tr>
+<tr><td class="k">13</td><td>Final demonstration, report and presentation/defence</td><td>Whole team</td></tr>
+</tbody></table>
+
+<h2 style="margin-top:26px"><span class="n">8</span> Resources and Risks</h2>
+<h3>8.1 Resources needed</h3>
+<div class="box"><p>Hardware: ESP32 DevKit, MAX30102 module, jumper wires, USB cable and 5 V supply, finger strap or clip. Software: Arduino CLI with the ESP32 core, SparkFun MAX30105 library, Python with FastAPI, NumPy/SciPy and SQLite, a web browser. Data: UCDDB from PhysioNet, synthetic nights generated by the team. Not yet secured: ethics approval for recordings on volunteers and for the breath-hold test; a 3D-printed finger clip; access to a reference pulse oximeter (optional, e.g. borrowed from the BME laboratory).</p></div>
+<h3>8.2 Key risks and mitigation</h3>
+<table><thead><tr><th style="width:29%">Risk</th><th style="width:27%">Likely impact</th><th>Mitigation / fallback</th></tr></thead><tbody>
+<tr><td>Motion and loss of finger contact during sleep create false desaturations.</td><td>ODI and lowest SpO₂ are overestimated; users are wrongly flagged.</td><td>Signal-quality check before recording; reject segments by perfusion index and physiologically impossible jumps; ignore seconds without a finger; soft strap instead of tape; report the share of valid time.</td></tr>
+<tr><td>SpO₂ values are not calibrated against a reference oximeter.</td><td>Absolute SpO₂ may be off by several percent.</td><td>Base the screening on drops from the person's own baseline (ODI), not absolute values; state in the report that values are approximate; compare with a reference device only if one can be borrowed.</td></tr>
+<tr><td>The product is read as a diagnosis.</td><td>False reassurance (missed OSA) or unnecessary anxiety.</td><td>“Not a diagnosis” on every page and printout; advise seeing a doctor whenever symptoms are present, whatever the result; plain-language next steps and a built-in FAQ written with the BME member.</td></tr>
+<tr><td>No ethics approval in time for volunteer testing.</td><td>Validation relies on synthetic data, UCDDB and team members only.</td><td>Apply early in Week 9; design the UCDDB evaluation so that it alone can test criterion 3; report the limitation transparently.</td></tr>
+</tbody></table>
+
+<h3 class="lbl">Team Declaration</h3>
+<p class="small">All listed team members confirm they have reviewed and contributed to this proposal.</p>
+<table><thead><tr><th style="width:38%">Name</th><th style="width:38%">Signature</th><th>Date</th></tr></thead><tbody>
+<tr><td>Özge Güher</td><td>Özge Güher</td><td>2 December 2026</td></tr>
+<tr><td>Eslemnur Ceylan</td><td>Eslemnur Ceylan</td><td>2 December 2026</td></tr>
+<tr><td>Roni Akın</td><td>Roni Akın</td><td>2 December 2026</td></tr>
+<tr><td>Anıl Aydeniz</td><td>Anıl Aydeniz</td><td>2 December 2026</td></tr>
+<tr><td>Fardosa Mohamed Ahmed</td><td>Fardosa Mohamed Ahmed</td><td>2 December 2026</td></tr>
+</tbody></table>
+<p style="margin-top:18px"><b style="color:var(--navy)">AI tool disclosure:</b> Claude (Anthropic), an AI assistant, was used to help structure this proposal, draft text and identify sources, and to help write parts of the prototype code. Gemini (Google), an AI assistant, was used once to review the proposal and the prototype code; the team checked each of its suggestions before applying it. All content was reviewed, edited and approved by the team, and the cited sources were checked by the team.</p>
+<p class="small" style="margin-top:22px">Instructor use only — this proposal will be assessed as part of Assignment 1 (20%): problem definition, need statement, success criteria, information-gathering summary and candidate concepts.</p>
+</section>
+</body></html>

@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gece Raporu · Uyku Tarama</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="ui.js?v=3"></script>
+</head>
+<body>
+<main>
+  <!-- Yalnızca çıktıda: doktor için başlık -->
+  <div class="print-head">
+    <span id="print-logo"></span>
+    <div>
+      <b>Uyku Apnesi Ön Tarama · Gece Raporu</b>
+      <span id="print-meta"></span>
+    </div>
+  </div>
+
+  <a class="back no-print" href="geceler.html">← Geceler</a>
+  <div class="row screen-head" style="justify-content: space-between">
+    <div class="page-head">
+      <h1 class="screen-head">Gece raporu</h1>
+      <p id="person"></p>
+      <p id="when" class="muted"></p>
+    </div>
+    <div class="row no-print">
+      <button class="ghost" onclick="window.print()">Doktor için yazdır / PDF</button>
+      <button id="delete" class="ghost">Kaydı sil</button>
+    </div>
+  </div>
+
+  <div class="card verdict">
+    <div class="risk">
+      <span id="combined-badge" class="badge"></span>
+      <div>
+        <b>Genel değerlendirme</b>
+        <div id="combined-text"></div>
+      </div>
+    </div>
+    <ul id="notes" class="warnings small" hidden></ul>
+    <div class="metrics" style="margin-top: 16px">
+      <div class="metric">
+        <span>Sensör ölçümü (ODI)</span>
+        <div><span id="risk-badge" class="badge"></span></div>
+        <div id="risk-advice" class="small" style="margin-top: 6px"></div>
+      </div>
+      <div class="metric">
+        <span>STOP-BANG anketi</span>
+        <div><span id="sb-badge" class="badge"></span> <span id="sb-score" class="small"></span></div>
+        <div class="small no-print" style="margin-top: 6px"><a href="profil.html">Anketi düzenle</a></div>
+      </div>
+    </div>
+    <ul id="warnings" class="warnings small" hidden></ul>
+  </div>
+
+  <div class="card">
+    <h2>Kısaca</h2>
+    <p id="plain" class="plain loading"><span class="spinner"></span>Rapor hazırlanıyor…</p>
+  </div>
+
+  <div id="next" class="card next" hidden>
+    <h2>Sonraki adımlar</h2>
+    <ol id="next-list"></ol>
+    <div class="faq-links no-print"><b>Bu sonuçla ilgili sık sorulanlar</b><ul id="faq-links"></ul></div>
+  </div>
+
+
+  <form id="bp-form" class="card">
+    <h2>Sabah tansiyonu <span class="muted small">(isteğe bağlı)</span></h2>
+    <p class="small muted">Uyandıktan sonra bir tansiyon aletiyle ölçtüğün değeri gir; rapora eklenir.</p>
+    <div class="row">
+      <input name="sys" type="number" min="60" max="260" placeholder="Büyük" style="width: 90px; padding: 8px" aria-label="Büyük tansiyon">
+      <span>/</span>
+      <input name="dia" type="number" min="30" max="160" placeholder="Küçük" style="width: 90px; padding: 8px" aria-label="Küçük tansiyon">
+      <span class="muted">mmHg</span>
+      <button type="submit" class="no-print">Kaydet</button>
+    </div>
+  </form>
+
+  <form id="notes-form" class="card">
+    <h2>Sabah notu <span class="muted small">(isteğe bağlı)</span></h2>
+    <p class="small muted no-print">Geceyi etkileyen durumları işaretle; doktor çıktısına eklenir.</p>
+    <div id="tags" class="chips"></div>
+    <textarea name="note" maxlength="500" rows="2" placeholder="Kısa not (ör. gece 3'te uyandım, sensör çıkmış olabilir)"></textarea>
+    <p id="note-print" class="small print-only"></p>
+    <button type="submit" class="no-print">Kaydet</button>
+  </form>
+
+  <div class="card">
+    <h2>Özet</h2>
+    <div id="metrics" class="metrics"></div>
+  </div>
+
+  <div class="card print-only">
+    <h2>Hekim için teknik bilgi</h2>
+    <table><tbody id="tech"></tbody></table>
+  </div>
+
+  <div class="card">
+    <h2>Gece boyu SpO₂</h2>
+    <div class="chart-wrap">
+      <canvas id="spo2-chart" style="height:260px" aria-label="Gece boyu SpO₂ grafiği"></canvas>
+      <div id="ctip" class="tip" hidden></div>
+    </div>
+    <p class="small muted">Kırmızı alanlar desatürasyon olayları, kesikli çizgi %90, gri çizgi kişinin bazal seviyesi.
+      <span class="no-print">Grafiğin üzerinde gezinerek o andaki değerleri görebilir, aşağıdaki listeden bir olaya dokunarak onu işaretleyebilirsin.</span></p>
+    <p id="focus-info" class="small no-print" hidden></p>
+  </div>
+
+  <div class="card">
+    <h2>Nabız</h2>
+    <canvas id="hr-chart" style="height:140px"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between">
+      <h2 style="margin: 0">Desatürasyon olayları</h2>
+      <a id="csv" class="btn-link no-print" href="#">Olayları CSV indir</a>
+    </div>
+    <table class="events-table" style="margin-top: 10px">
+      <thead><tr><th>Saat</th><th>Süre</th><th>Bazaldan düşüş</th><th>En düşük SpO₂</th></tr></thead>
+      <tbody id="events"></tbody>
+    </table>
+    <p id="events-more" class="small muted"></p>
+    <p id="events-print" class="small muted print-only"></p>
+  </div>
+
+  <p class="note">
+    <b>ODI (Oksijen Desatürasyon İndeksi):</b> uykuda saat başına, SpO₂'nin kişinin bazal seviyesinden en az %3 düşüp
+    en az 10 saniye öyle kaldığı olay sayısı. Saatte 5'in altı normal, 5–15 hafif, 15–30 orta, 30 ve üstü ağır kabul edilir; 10 ve üstünde uyku laboratuvarında değerlendirme önerilir.<br>
+    Bu rapor teşhis değildir; SpO₂ değerleri yaklaşıktır (sensör ticari bir oksimetreyle karşılaştırılmadı).
+    Kesin tanı için uyku laboratuvarında polisomnografi gerekir.
+  </p>
+</main>
+<script>
+  UI.nav("geceler");
+  const { num, pct } = UI;
+  const $ = (id) => document.getElementById(id);
+  $("print-logo").innerHTML = UI.LOGO;
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name);
+  const fmtTime = (ms) => new Date(ms).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const fmtDate = (ms) => new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" });
+
+  function metric(label, value, unit = "", help = "") {
+    const div = document.createElement("div");
+    div.className = "metric";
+    const b = document.createElement("b");
+    b.textContent = value === null || value === undefined || value === "—" ? "—" : `${typeof value === "number" ? num(value) : value}${unit}`;
+    const span = document.createElement("span");
+    span.textContent = label;
+    div.append(b, span);
+    if (help) div.append(Object.assign(document.createElement("p"), { textContent: help }));
+    return div;
+  }
+
+  // Sayıları sade Türkçe cümlelere çevirir
+  const RISK_PLAIN = {
+    normal: "normal aralıkta",
+    hafif: "hafif düzeyde yüksek",
+    orta: "orta düzeyde yüksek",
+    "ağır": "belirgin şekilde yüksek",
+  };
+  function plainSummary(r) {
+    const s = r.summary;
+    const hours = s.valid_h >= 1 ? `${num(s.valid_h)} saat` : `${Math.round(s.valid_h * 60)} dakika`;
+    const parts = [
+      `Bu gece ${hours} boyunca güvenilir ölçüm alındı.`,
+      s.events
+        ? `Bu sürede kandaki oksijen seviyen ${s.events} kez kısa süreliğine düştü; bu saatte ortalama ${num(s.odi3)} kez demek. Bu sayı ${RISK_PLAIN[r.risk.level]}.`
+        : "Bu sürede oksijen seviyende belirgin bir düşüş görülmedi.",
+      s.events && s.max_drop != null
+        ? `Düşüşlerde oksijenin kendi normal seviyenden en fazla ${num(s.max_drop)} puan aşağı indi (olayların yarısında ${num(s.median_drop)} puandan fazla).`
+        : `Oksijen seviyen gece boyunca ortalama ${pct(s.mean_spo2)} civarındaydı.`,
+    ];
+    if (s.t90_min >= 1) parts.push(`Toplam ${num(s.t90_min)} dakika %90'ın altında kaldı.`);
+    return parts.join(" ");
+  }
+
+  // Ortak çizim: zaman ekseni saat etiketli, değerler [lo, hi] aralığında
+  function chart(canvas, report, series, lo, hi, extras) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    const pad = { l: 34, r: 8, t: 8, b: 20 };
+    const start = report.start_ms, end = report.end_ms;
+    const x = (ms) => pad.l + ((ms - start) / (end - start)) * (w - pad.l - pad.r);
+    const y = (v) => pad.t + (1 - (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * (h - pad.t - pad.b);
+    const step = report.chart.step * 1000;
+
+    ctx.font = "11px system-ui";
+    ctx.fillStyle = css("--muted");
+    ctx.strokeStyle = css("--border");
+    ctx.lineWidth = 1;
+    const ticks = extras.ticks;
+    for (const v of ticks) {
+      ctx.beginPath(); ctx.moveTo(pad.l, y(v)); ctx.lineTo(w - pad.r, y(v)); ctx.stroke();
+      ctx.fillText(num(v), 4, y(v) + 4);
+    }
+    // Saat başları
+    const first = new Date(start); first.setMinutes(0, 0, 0);
+    const hourStep = (end - start) > 6 * 3600e3 ? 2 : 1;
+    for (let t = first.getTime() + 3600e3; t < end; t += 3600e3 * hourStep) {
+      ctx.fillText(fmtTime(t), x(t) - 14, h - 4);
+    }
+    if (extras.before) extras.before(ctx, x, y, h, pad);
+
+    for (const s of series) {
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.width || 1.5;
+      ctx.setLineDash(s.dash || []);
+      ctx.beginPath();
+      let pen = false;
+      s.values.forEach((v, i) => {
+        if (v === null) { pen = false; return; }
+        const px = x(start + i * step), py = y(v);
+        pen ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        pen = true;
+      });
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  // Rozet renkleri ODI seviyelerinin sınıflarını kullanır
+  const LEVEL_CLASS = { "düşük": "normal", "orta": "hafif", "yüksek": "ağır", "dikkat": "hafif", "önemli": "ağır" };
+  const id = new URLSearchParams(location.search).get("id");
+  let focus = null;  // listeden seçilen olay
+
+  // ── Sonraki adımlar: genel değerlendirmeye göre net bir yapılacaklar listesi ──
+  const NEXT = {
+    "önemli": [
+      "Bu raporu “Doktor için yazdır / PDF” ile kaydet.",
+      "Göğüs hastalıkları ya da uyku polikliniğinden randevu al ve raporu yanında götür. Kesin tanı uyku laboratuvarında (polisomnografi) konur.",
+      "Randevuyu beklerken 1–2 gece daha kayıt alabilirsin; ama gece kaydı doktor muayenesinin yerini tutmaz.",
+    ],
+    "dikkat": [
+      "Aile hekimine danış ve bu raporu göster.",
+      "2–3 gece daha kayıt al; birkaç gecenin ortalaması tek geceden daha güvenilirdir (Geceler sayfası).",
+      "Yüksek sesle horlama, gündüz uykululuk ya da uykuda nefes durması varsa bunu doktoruna mutlaka söyle.",
+    ],
+    "düşük": [
+      "Şu an ek bir şey yapmana gerek yok.",
+      "Yine de yüksek sesle horlama, gündüz uykululuk ya da uykuda nefes durması varsa bir doktora danış.",
+      "Şikâyetlerin artarsa birkaç hafta sonra yeniden ölçebilirsin.",
+    ],
+  };
+  // Sonuca göre öne çıkan sorular (sss.html içindeki başlıklar)
+  const FAQ_Q = {
+    "odi": "ODI ne demek?",
+    "yuksek": "Sonucum yüksek çıktı. Uyku apnem var mı?",
+    "doktor-hangi": "Hangi doktora gitmeliyim?",
+    "psg": "Uyku laboratuvarında ne yapılıyor?",
+    "tedavi": "Uyku apnesi tedavi edilir mi?",
+    "geceler-farkli": "Neden her gece farklı sonuç çıkıyor?",
+    "dusuk-horlama": "Sonucum düşük çıktı ama horluyorum. Uyku apnem yok mu?",
+    "kisa": "“Geçerli kayıt” neden kısa çıktı?",
+  };
+  const FAQ = {
+    "önemli": ["yuksek", "doktor-hangi", "psg", "tedavi"],
+    "dikkat": ["odi", "geceler-farkli", "doktor-hangi", "dusuk-horlama"],
+    "düşük": ["dusuk-horlama", "geceler-farkli", "odi"],
+  };
+  function renderNext(r) {
+    const steps = [...(NEXT[r.combined.level] || [])];
+    if (r.summary && r.summary.valid_h < 4) steps.unshift("Bu gecenin geçerli kaydı 4 saatten kısa; sonucun güvenilir olması için yeni bir gece kaydı al.");
+    if (!r.stopbang.complete) steps.push("Profilini ve STOP-BANG anketini doldur (Profil sekmesi); değerlendirme daha güvenilir olur.");
+    $("next-list").replaceChildren(...steps.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+    const faq = [...(FAQ[r.combined.level] || FAQ["dikkat"])];
+    if (r.summary && r.summary.valid_h < 4) faq.unshift("kisa");
+    $("faq-links").replaceChildren(...faq.slice(0, 4).map((k) => {
+      const li = document.createElement("li");
+      li.append(Object.assign(document.createElement("a"), { href: `sss.html#${k}`, textContent: FAQ_Q[k] }));
+      return li;
+    }));
+    $("next").className = `card next ${LEVEL_CLASS[r.combined.level] || ""}`;
+    $("next").hidden = false;
+  }
+
+  // ── Sabah notu ──
+  const TAGS = ["Sırtüstü uyudum", "Burnum tıkalıydı", "Sık uyandım", "Sabah baş ağrısı", "Alkol aldım", "Geç saatte ağır yemek", "Uyku ilacı aldım"];
+  function renderNotes(notes) {
+    const box = $("tags");
+    box.replaceChildren(...TAGS.map((t) => {
+      const l = document.createElement("label");
+      const input = Object.assign(document.createElement("input"), { type: "checkbox", value: t, checked: notes.tags.includes(t) });
+      l.append(input, t);
+      l.classList.toggle("on", input.checked);
+      input.addEventListener("change", () => l.classList.toggle("on", input.checked));
+      return l;
+    }));
+    $("notes-form").note.value = notes.note;
+    const filled = notes.tags.length || notes.note;
+    $("notes-form").classList.toggle("filled", !!filled);
+    $("note-print").textContent = [notes.tags.join(", "), notes.note].filter(Boolean).join(" — ");
+  }
+  $("notes-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const tags = [...$("tags").querySelectorAll("input:checked")].map((i) => i.value);
+    const note = e.target.note.value;
+    try {
+      const res = await fetch(`/api/recordings/${id}/notes`, { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tags, note }) });
+      if (!res.ok) throw new Error("Not kaydedilemedi");
+      renderNotes({ tags, note });
+      UI.toast("Sabah notu kaydedildi.", "ok");
+    } catch (err) { UI.netError(err); }
+  });
+
+  $("bp-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const num = (v) => (v === "" ? null : Number(v));
+    const res = await fetch(`/api/recordings/${id}/bp`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sys: num(e.target.sys.value), dia: num(e.target.dia.value) }),
+    });
+    if (res.ok) { UI.toast("Tansiyon kaydedildi.", "ok"); setTimeout(() => location.reload(), 700); }
+    else UI.toast("Tansiyon değerlerini kontrol et (büyük 60–260, küçük 30–160).", "bad");
+  });
+
+  async function main() {
+    let res, r;
+    try {
+      res = await fetch(`/api/recordings/${id}/report`);
+      if (res.status === 401) { location.href = "giris.html"; return; }
+      r = await res.json();
+    } catch (e) {
+      $("plain").className = "plain error";
+      $("plain").textContent = "Rapor yüklenemedi: sunucuya ulaşılamadı.";
+      UI.netError(e);
+      return;
+    }
+    if (!res.ok) { $("plain").className = "plain error"; $("plain").textContent = r.detail || "Rapor yüklenemedi"; return; }
+    $("plain").className = "plain";
+
+    const p = r.person;
+    $("person").textContent = [
+      p.name, p.age && `${p.age} yaş`, p.sex && (p.sex === "K" ? "kadın" : "erkek"), p.bmi && `VKİ ${num(p.bmi)}`,
+    ].filter(Boolean).join(" · ");
+    $("when").textContent = `${fmtDate(r.start_ms)} · ${fmtTime(r.start_ms)} – ${fmtTime(r.end_ms)}${r.device === "sentetik" ? " · test verisi" : ""}`;
+    $("print-meta").textContent = `${$("person").textContent} · ${$("when").textContent} · çıktı tarihi ${new Date().toLocaleDateString("tr-TR")}`;
+    renderNotes(r.notes || { tags: [], note: "" });
+    $("csv").href = `/api/recordings/${id}/events.csv`;
+    if (r.bp.sys) $("bp-form").classList.add("filled");
+    if (r.bp.sys) $("bp-form").sys.value = r.bp.sys;
+    if (r.bp.dia) $("bp-form").dia.value = r.bp.dia;
+
+    $("combined-badge").className = `badge ${LEVEL_CLASS[r.combined.level]}`;
+    $("combined-badge").textContent = r.combined.level;
+    $("combined-text").textContent = r.combined.text;
+    if (r.combined.notes.length) {
+      $("notes").hidden = false;
+      r.combined.notes.forEach((n) => $("notes").append(Object.assign(document.createElement("li"), { textContent: n })));
+    }
+    const sb = r.stopbang;
+    $("sb-badge").className = `badge ${LEVEL_CLASS[sb.level]}`;
+    $("sb-badge").textContent = sb.complete ? `${sb.level} risk` : "eksik";
+    $("sb-score").textContent = `${sb.score} / 8 puan`;
+
+    if (r.warnings.length) {
+      $("warnings").hidden = false;
+      r.warnings.forEach((w) => $("warnings").append(Object.assign(document.createElement("li"), { textContent: w })));
+    }
+    renderNext(r);
+    if (!r.summary) {
+      $("risk-badge").textContent = "Veri yok";
+      $("plain").textContent = "Bu kayıtta değerlendirilebilecek kadar ölçüm yok. Sensör parmağa bantla sabitlenip en az 4 saat kayıt alınmalı.";
+      return;
+    }
+
+    UI.setBadge($("risk-badge"), r.summary, r.risk);
+    $("risk-advice").textContent = r.risk.advice;
+
+    const s = r.summary;
+    $("plain").textContent = plainSummary(r);
+    $("metrics").append(
+      metric("ODI (%3) · olay/saat", s.odi3, "", "Saatte kaç kez oksijenin en az 3 puan düştüğü. 5'in altı normal."),
+      metric("ODI (%4) · olay/saat", s.odi4, "", "Aynısı, daha sıkı ölçüt: en az 4 puanlık düşüşler."),
+      metric("Desatürasyon olayı", s.events, "", "Oksijenin en az 10 sn düşük kaldığı olayların toplam sayısı."),
+      ...(s.max_drop != null ? [metric("En büyük düşüş", s.max_drop, " puan", "Oksijenin senin kendi normal seviyenden en fazla ne kadar indiği. Tarama bu düşüşlere dayanır.")] : []),
+      metric("En düşük SpO₂ (yaklaşık)", pct(s.min_spo2), "", "Gecenin en düşük oksijen değeri. Sensör ticari cihazla karşılaştırılmadığı için yaklaşıktır."),
+      metric("Ortalama SpO₂", pct(s.mean_spo2), "", "Sağlıklı birinde genellikle %95 ve üstü."),
+      metric("%90 altında geçen süre", s.t90_min, " dk", "Oksijenin %90'ın altında kaldığı toplam süre."),
+      metric("Ortalama nabız", s.mean_hr, " atım/dk", "Uykuda genellikle 50–80 arası."),
+      metric(`Geçerli kayıt (${pct(s.valid_pct)})`, s.valid_h, " sa", "Parmak yerindeyken ve hareketsizken ölçülen süre. En az 4 saat olmalı."),
+    );
+
+    // Yazdırınca çıkan hekim özeti
+    const tech = [
+      ["Kayıt", `${fmtDate(r.start_ms)} ${fmtTime(r.start_ms)}–${fmtTime(r.end_ms)} · toplam ${num(s.duration_h)} sa, geçerli ${num(s.valid_h)} sa (${pct(s.valid_pct)})${r.device === "sentetik" ? " · test verisi" : ` · cihaz ${r.device}`}`],
+      ["ODI3 / ODI4", `${num(s.odi3)} / ${num(s.odi4)} olay/saat (${s.events} olay) · tarama eşiği ODI3 ≥ 10`],
+      ["SpO₂", `ortalama ${pct(s.mean_spo2)}, en düşük ${pct(s.min_spo2)}, T90 ${num(s.t90_min)} dk (${pct(s.t90_pct)})`],
+      ...(s.max_drop != null ? [["Bazalden düşüş", `en büyük ${num(s.max_drop)} puan, medyan ${num(s.median_drop)} puan (bazal: önceki 2 dk'nın 90. yüzdeliği)`]] : []),
+      ["Nabız", s.mean_hr ? `ortalama ${s.mean_hr} atım/dk` : "—"],
+      ["STOP-BANG", r.stopbang.complete ? `${r.stopbang.score}/8 (${r.stopbang.level} risk)` : "eksik"],
+      ["Sabah tansiyonu", r.bp.sys ? `${r.bp.sys}/${r.bp.dia} mmHg` : "ölçülmedi"],
+      ["Sabah notu", [(r.notes?.tags || []).join(", "), r.notes?.note].filter(Boolean).join(" — ") || "—"],
+      ["Yöntem", "Parmak PPG (MAX30102, kırmızı+IR, ~26 Hz). Olay: 5 sn medyan SpO₂'nin 2 dk bazalın (90. yüzdelik) ≥%3 altında ≥10 sn kalması."],
+      ["SpO₂ formülü", "110 − 25·R (literatür); ticari oksimetreyle karşılaştırılmadı, mutlak değerler yaklaşıktır"],
+    ];
+    for (const [k, v] of tech) {
+      const tr = document.createElement("tr");
+      tr.append(Object.assign(document.createElement("th"), { textContent: k }), Object.assign(document.createElement("td"), { textContent: v }));
+      $("tech").append(tr);
+    }
+
+    const draw = () => {
+      chart($("spo2-chart"), r, [
+        { values: r.chart.baseline, color: css("--muted"), width: 1 },
+        { values: r.chart.spo2, color: css("--spo2") },
+      ], 70, 100, {
+        ticks: [70, 80, 90, 100],
+        before: (ctx, x, y, h, pad) => {
+          ctx.fillStyle = css("--event");
+          for (const e of r.events) {
+            const x0 = x(r.start_ms + e.start * 1000), x1 = x(r.start_ms + e.end * 1000);
+            ctx.fillRect(x0, pad.t, Math.max(1, x1 - x0), h - pad.t - pad.b);
+          }
+          if (focus) {  // listeden seçilen olay: belirgin bant ve dikey çizgi
+            const x0 = x(r.start_ms + focus.start * 1000), x1 = x(r.start_ms + focus.end * 1000);
+            ctx.fillStyle = "rgba(220, 38, 38, .35)";
+            ctx.fillRect(x0 - 2, pad.t, Math.max(4, x1 - x0 + 4), h - pad.t - pad.b);
+            ctx.strokeStyle = css("--bad"); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo((x0 + x1) / 2, pad.t); ctx.lineTo((x0 + x1) / 2, h - pad.b); ctx.stroke();
+            ctx.lineWidth = 1;
+          }
+          ctx.strokeStyle = css("--bad");
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(pad.l, y(90)); ctx.lineTo(ctx.canvas.clientWidth - pad.r, y(90)); ctx.stroke();
+          ctx.setLineDash([]);
+        },
+      });
+      const hrs = r.chart.hr.filter((v) => v !== null);
+      const lo = Math.floor((Math.min(...hrs, 60) - 5) / 10) * 10, hi = Math.ceil((Math.max(...hrs, 80) + 5) / 10) * 10;
+      const ticks = [];
+      for (let v = lo; v <= hi; v += (hi - lo > 60 ? 20 : 10)) ticks.push(v);
+      chart($("hr-chart"), r, [{ values: r.chart.hr, color: css("--hr") }], lo, hi, { ticks });
+    };
+    draw();
+    window.addEventListener("resize", draw);
+
+    // Grafikte gezinince o anın değerleri
+    const canvas = $("spo2-chart"), tip = $("ctip");
+    const PAD_L = 34, PAD_R = 8;  // chart() ile aynı kenar boşlukları
+    function hover(clientX, clientY) {
+      const box = canvas.getBoundingClientRect();
+      const fx = (clientX - box.left - PAD_L) / (box.width - PAD_L - PAD_R);
+      if (fx < 0 || fx > 1) { tip.hidden = true; return; }
+      const t = r.start_ms + fx * (r.end_ms - r.start_ms);
+      const i = Math.min(r.chart.spo2.length - 1, Math.max(0, Math.round((t - r.start_ms) / (r.chart.step * 1000))));
+      const ev = r.events.find((e) => t >= r.start_ms + e.start * 1000 - 30000 && t <= r.start_ms + e.end * 1000 + 30000);
+      tip.replaceChildren(
+        Object.assign(document.createElement("b"), { textContent: fmtTime(t) }),
+        Object.assign(document.createElement("div"), { textContent: `SpO₂ ${pct(r.chart.spo2[i])} · bazal ${pct(r.chart.baseline[i])}` }),
+        Object.assign(document.createElement("div"), { textContent: `Nabız ${r.chart.hr[i] == null ? "—" : num(r.chart.hr[i], 0) + " atım/dk"}` }),
+        ...(ev ? [Object.assign(document.createElement("div"), { style: "color: var(--bad)", textContent: `Olay: ${ev.end - ev.start} sn, ${num(ev.drop)} puan düşüş` })] : []),
+      );
+      tip.hidden = false;
+      const wrap = canvas.parentElement.getBoundingClientRect();
+      tip.style.left = `${Math.max(4, Math.min(clientX - wrap.left + 12, wrap.width - tip.offsetWidth - 4))}px`;
+      tip.style.top = `${Math.max(0, clientY - wrap.top - tip.offsetHeight - 10)}px`;
+    }
+    canvas.addEventListener("mousemove", (e) => hover(e.clientX, e.clientY));
+    canvas.addEventListener("mouseleave", () => { tip.hidden = true; });
+    canvas.addEventListener("touchmove", (e) => { hover(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    canvas.addEventListener("touchend", () => setTimeout(() => { tip.hidden = true; }, 1500));
+
+    function focusEvent(e, row) {
+      focus = focus === e ? null : e;
+      document.querySelectorAll("#events tr").forEach((tr) => tr.classList.toggle("on", tr === row && !!focus));
+      $("focus-info").hidden = !focus;
+      if (focus) {
+        $("focus-info").textContent = `İşaretli olay: ${fmtTime(r.start_ms + e.start * 1000)} · ${e.end - e.start} sn · bazalden ${num(e.drop)} puan düşüş, en düşük ${pct(e.nadir)}. Kaldırmak için satıra yeniden dokun.`;
+        canvas.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      draw();
+    }
+
+    const LIMIT = 100;
+    for (const e of r.events.slice(0, LIMIT)) {
+      const tr = document.createElement("tr");
+      for (const text of [fmtTime(r.start_ms + e.start * 1000), `${e.end - e.start} sn`, `${num(e.drop)} puan`, pct(e.nadir)]) {
+        tr.append(Object.assign(document.createElement("td"), { textContent: text }));
+      }
+      tr.tabIndex = 0;
+      tr.title = "Grafikte göster";
+      tr.addEventListener("click", () => focusEvent(e, tr));
+      tr.addEventListener("keydown", (k) => { if (k.key === "Enter") focusEvent(e, tr); });
+      $("events").append(tr);
+    }
+    if (r.events.length > 20) $("events-print").textContent = `İlk 20 olay gösteriliyor; toplam ${r.events.length} olay.`;
+    if (!r.events.length) {
+      $("events-more").textContent = "Bu gece hiç desatürasyon olayı bulunmadı; indirilecek olay listesi yok.";
+      $("csv").hidden = true;
+    }
+    else if (r.events.length > LIMIT) {
+      $("events-more").textContent = `ve ${r.events.length - LIMIT} olay daha`;
+      $("events-more").classList.add("no-print");   // çıktıda yalnızca "ilk 20 olay" notu görünsün
+    }
+  }
+
+  $("delete").addEventListener("click", async () => {
+    if (!confirm("Bu kayıt ve o geceye ait bütün ham veri kalıcı olarak silinsin mi? Geri alınamaz.")) return;
+    const res = await fetch(`/api/recordings/${id}`, { method: "DELETE" });
+    if (res.ok) location.href = "geceler.html";
+    else UI.toast("Kayıt silinemedi.", "bad");
+  });
+
+  main();
+</script>
+</body>
+</html>

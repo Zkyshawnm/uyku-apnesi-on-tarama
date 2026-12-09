@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KVKK aydınlatma metni · Uyku Tarama</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="ui.js?v=3"></script>
+</head>
+<body>
+<main class="prose">
+  <div class="page-head">
+    <h1>KVKK aydınlatma metni</h1>
+    <p class="muted">6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 10. maddesi kapsamında bilgilendirme.</p>
+  </div>
+
+  <div class="card">
+    <h2>Veri sorumlusu</h2>
+    <p>Bu uygulama bir ders projesi prototipidir (Atlas Üniversitesi, Disiplinlerarası Tasarım Projesi, Team 24).
+      Veriler bulut ya da üçüncü bir sunucuya gönderilmez; yalnızca sunucunun çalıştığı bilgisayarda saklanır.
+      Veri sorumlusu, bu sistemi kuran ve işleten kişi ya da proje ekibidir.</p>
+  </div>
+
+  <div class="card">
+    <h2>Hangi veriler işlenir?</h2>
+    <table>
+      <tbody>
+        <tr><th>Kimlik ve iletişim</th><td>Ad soyad, e-posta adresi, şifrenin geri çevrilemez özeti (şifrenin kendisi saklanmaz)</td></tr>
+        <tr><th>Profil</th><td>Yaş, cinsiyet, boy, kilo, boyun çevresi</td></tr>
+        <tr><th>Sağlık verisi</th><td>Parmak sensörünün ham ışık ölçümleri, bunlardan hesaplanan oksijen oranı ve nabız,
+          gece raporları, STOP-BANG anketi cevapları, isteğe bağlı sabah tansiyonu</td></tr>
+        <tr><th>Oturum</th><td>Giriş yaptığını hatırlamak için bir oturum çerezi</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted" style="margin-top: 10px">Sağlık verileri KVKK'nın 6. maddesine göre özel nitelikli kişisel veridir.</p>
+  </div>
+
+  <div class="card">
+    <h2>Hangi amaçla ve hangi hukuki sebeple?</h2>
+    <p>Veriler yalnızca uyku apnesi ön taraması yapmak, sabah raporunu ve geceden geceye gidişatı sana göstermek için işlenir.
+      Hukuki sebep, hesap oluştururken verdiğin <b>açık rızadır</b> (KVKK md. 6/2). Veriler reklam, profilleme ya da başka bir amaçla kullanılmaz.</p>
+  </div>
+
+  <div class="card">
+    <h2>Kimlerle paylaşılır?</h2>
+    <p>Hiç kimseyle. Veriler yurt içine ya da yurt dışına aktarılmaz. Her kullanıcı yalnızca kendi kayıtlarını görür.
+      Raporu bir doktorla paylaşmak istersen, rapor sayfasındaki “Doktor için yazdır / PDF” ile kendin paylaşırsın.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ne kadar süre saklanır?</h2>
+    <ul>
+      <li>Gece kayıtların ve raporların, sen silene kadar saklanır.</li>
+      <li>Hiçbir geceye ait olmayan ham sensör verisi (canlı ekran, deneme) <b>24 saat sonra kendiliğinden silinir</b>.</li>
+      <li>Hesabını sildiğinde profilin, anket cevapların, bütün gece kayıtların ve bunlara ait ham veriler kalıcı olarak silinir.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Hakların (KVKK md. 11)</h2>
+    <p>Verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini ya da silinmesini isteme ve açık rızanı geri alma
+      hakkın vardır. Bu uygulamada bunların çoğunu kendin yapabilirsin:</p>
+    <ul>
+      <li><b>Görme ve indirme:</b> Profil → “Verilerimi indir (JSON)”.</li>
+      <li><b>Düzeltme:</b> Profil sayfasından bilgilerini değiştirebilirsin.</li>
+      <li><b>Silme ve rızayı geri alma:</b> Tek bir geceyi rapor sayfasından, bütün hesabını Profil → “Hesabımı ve bütün verilerimi sil” ile silebilirsin.</li>
+    </ul>
+    <p>Diğer talepler için sistemi işleten kişiye ya da proje ekibine başvurabilirsin.</p>
+  </div>
+
+  <p class="note">Bu metin bir ders projesi prototipi için hazırlanmıştır. Ürün olarak kullanılacaksa hukuki inceleme gerekir.</p>
+</main>
+<script>UI.nav(null);</script>
+</body>
+</html>

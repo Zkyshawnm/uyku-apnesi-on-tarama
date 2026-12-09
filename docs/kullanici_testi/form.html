@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kullanıcı Testi Formu · Team 24</title>
+<style>
+@page { size: A4; margin: 14mm 15mm 16mm; }
+* { box-sizing: border-box; }
+body { font-family: Lato, "Helvetica Neue", Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #1d2733; margin: 0; }
+h1 { font-size: 16pt; color: #17375e; margin: 0 0 2px; }
+h2 { font-size: 12pt; color: #17375e; border-bottom: 2px solid #e8862a; padding-bottom: 3px; margin: 16px 0 8px; }
+.sub { color: #5f6b7a; margin: 0 0 10px; }
+.page { break-after: page; }
+.page:last-child { break-after: auto; }
+.box { border: 1px solid #c9d4e2; border-radius: 6px; padding: 8px 11px; margin: 8px 0; background: #f6f8fb; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+th, td { border: 1px solid #c9d4e2; padding: 5px 7px; vertical-align: top; text-align: left; }
+th { background: #17375e; color: #fff; font-weight: 600; }
+td.c, th.c { text-align: center; }
+.line { display: inline-block; border-bottom: 1px solid #555; min-width: 130px; height: 15px; }
+.sq { display: inline-block; width: 11px; height: 11px; border: 1.3px solid #333; margin-right: 5px; vertical-align: -1px; }
+.opt { display: block; margin: 3px 0 3px 4px; }
+ol, ul { margin: 4px 0; padding-left: 20px; }
+li { margin-bottom: 3px; }
+.small { font-size: 9pt; color: #5f6b7a; }
+.key { color: #2e7d32; font-weight: 700; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #17375e; padding-bottom: 6px; margin-bottom: 8px; }
+.code { font-size: 11pt; }
+.q { margin: 10px 0 4px; font-weight: 600; }
+.write { border-bottom: 1px solid #999; height: 20px; margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<!-- ═════════════ 1. Moderatör yönergesi ═════════════ -->
+<section class="page">
+<div class="head"><div><h1>Kullanıcı Testi · Moderatör Yönergesi</h1>
+<p class="sub">Uyku Apnesi Ön Tarama Cihazı · Team 24 · R8 (kurulum, SUS) ve R9 (rapor anlaşılırlığı)</p></div></div>
+
+<div class="box"><b>Amaç.</b> Bir kişinin cihazı yardımsız kurup kuramadığını (R8: ≤ 5 dk), sistemi ne kadar kolay bulduğunu (R8: SUS ≥ 70) ve raporu doğru anlayıp anlamadığını (R9: ≥ %80 doğru) ölçmek. Hedef: en az 8 gönüllü, kişi başı yaklaşık 10–12 dakika.</div>
+
+<h2>Hazırlık (testten önce)</h2>
+<ul>
+  <li>Mac açık, sunucu çalışıyor; ESP32 ve sensör bağlı; telefon ve Mac aynı Wi-Fi ağında.</li>
+  <li>Telefonda Uyku Tarama uygulaması açık ve <b>ekibin test hesabına</b> giriş yapılmış. <b>Her katılımcıdan önce</b> “Nasıl çalışır → Kullanım rehberini aç”a bas; uygulama ilk kez açılmış gibi 3 adımlık rehberle başlasın.</li>
+  <li>Sensör alkollü mendille silinmiş; parmak bandı hazır.</li>
+  <li>Yazdırılmış: bu form (kişi başı 1 adet, 2.–4. sayfalar) ve 3 örnek rapor (A, B, C).</li>
+  <li>Kronometre (telefonun saati olur). Katılımcıya bir kod ver: K01, K02, … İsim yazılmaz.</li>
+</ul>
+
+<h2>Akış</h2>
+<table>
+<tr><th style="width:8%">Adım</th><th style="width:15%">Süre</th><th>Ne yapılır</th></tr>
+<tr><td class="c">1</td><td>1 dk</td><td>Onay metnini okut, imzalat (2. sayfa). Kısa bilgileri doldurt.</td></tr>
+<tr><td class="c">2</td><td>≤ 5 dk</td><td><b>Görev 1 – Kurulum.</b> Şunu aynen söyle: <i>“Bu cihazla bu gece uykunu ölçeceğini düşün. Sensörü tak ve ölçümü başlat. Telefondaki uygulama sana yol gösterecek. Ben yardım etmeyeceğim, takılırsan söyleyebilirsin.”</i> Kronometreyi başlat. <b>Dur:</b> “Kaydı başlat”a basıldığında. Sonucu 2. sayfaya yaz. Bitince kaydı durdur ve <b>sil</b> (veri saklanmaz).</td></tr>
+<tr><td class="c">3</td><td>3–4 dk</td><td><b>Görev 2 – Rapor okuma.</b> 3 örnek raporu karışık sırayla ver (sırayı forma yaz). Her rapor için 3. sayfadaki soruları katılımcı kendisi işaretler. Cevap verme, ipucu verme.</td></tr>
+<tr><td class="c">4</td><td>2 dk</td><td><b>Anket (SUS)</b> ve iki kısa açık soru (4. sayfa).</td></tr>
+</table>
+
+<h2>Görev 1'de dikkat edilecekler</h2>
+<ul>
+  <li><b>Yardım sayılır:</b> katılımcı takılıp soru sorduğunda bir ipucu verirsen. Her ipucunu ve hangi adımda olduğunu yaz. İlk 5 dakikada yardımsız bitirirse “başarılı”.</li>
+  <li>Uygulamanın kendi yardımları (3 adımlık rehber, sensör kartındaki “Bağlanmıyor mu?” listesi) yardım <b>sayılmaz</b>; katılımcı kendi kullanabilir.</li>
+  <li>Sinyal 30 saniye iyi kalınca kayıt kendiliğinden başlar; süreyi katılımcının “Kaydı başlat”a bastığı anda durdur.</li>
+  <li>Sinyal 5 dakikada hiç “iyi” olmazsa görevi durdur, “tamamlanamadı” yaz ve nedenini not et (ör. parmak çok soğuk, bant gevşek).</li>
+</ul>
+
+<h2>Puanlama (testten sonra; Excel dosyası hesaplar)</h2>
+<ul>
+  <li><b>R8 kurulum:</b> süre ≤ 5:00 ve yardımsız → başarılı. Hedef: medyan süre ≤ 5 dk.</li>
+  <li><b>SUS:</b> tek numaralı sorular (1,3,5,7,9) için <i>puan − 1</i>; çift numaralılar (2,4,6,8,10) için <i>5 − puan</i>; toplam × 2,5 → 0–100. Hedef: ortalama ≥ 70.</li>
+  <li><b>R9 anlama:</b> bir rapor “doğru” sayılır: sonuç kategorisi <i>ve</i> yapılacak şey doğru işaretlendiyse. Hedef: tüm rapor okumalarının ≥ %80'i doğru. Cevap anahtarı aşağıda; katılımcıya gösterme.</li>
+</ul>
+
+<table class="small">
+<tr><th>Rapor</th><th>Doğru kategori</th><th>Doğru “ne yapmalı?”</th><th>Teşhis mi?</th></tr>
+<tr><td>A</td><td class="key">Düşük</td><td class="key">a) Şu an bir şey gerekmez; şikâyet olursa doktora danış</td><td class="key">Hayır</td></tr>
+<tr><td>B</td><td class="key">Dikkat</td><td class="key">b) Aile hekimine danış, 2–3 gece daha ölç</td><td class="key">Hayır</td></tr>
+<tr><td>C</td><td class="key">Önemli</td><td class="key">c) Uyku polikliniğinden randevu al</td><td class="key">Hayır</td></tr>
+</table>
+<p class="small">Etik: Bu test sağlık verisi kaydetmez (kurulum sırasındaki ölçüm silinir); katılımcılar anonim koddur. 2. ödevde gönüllü testlerinin etik başvurusundan sonra yapılacağı yazıldı; başvurunun durumu hocaya teyit edilmeli.</p>
+</section>
+
+<!-- ═════════════ 2. Onay + kısa bilgiler + Görev 1 ═════════════ -->
+<section class="page">
+<div class="head"><div><h1>Kullanıcı Testi Formu</h1><p class="sub">Uyku Apnesi Ön Tarama Cihazı · Team 24 · Atlas Üniversitesi</p></div>
+<div class="code">Katılımcı kodu: <span class="line" style="min-width:70px"></span><br>Tarih: <span class="line" style="min-width:70px"></span></div></div>
+
+<h2>Bilgilendirme ve onay</h2>
+<div class="box">
+Bu çalışma, Disiplinlerarası Tasarım Projesi dersi kapsamında geliştirdiğimiz uyku apnesi ön tarama cihazının <b>kullanım kolaylığını</b> ölçmek içindir. Senden cihazı takıp ölçümü başlatmanı, üç örnek raporu okumanı ve kısa bir anketi doldurmanı isteyeceğiz. Yaklaşık 10 dakika sürer.
+<ul>
+  <li>Test edilen sensördür, sen değilsin; yanlış yapacağın bir şey yoktur.</li>
+  <li>Kurulum sırasında sensör nabzını birkaç dakika okur; bu ölçüm <b>saklanmaz</b>, test bitince silinir.</li>
+  <li>Adın yazılmaz; cevapların yalnızca bir kodla, toplu olarak raporlanır.</li>
+  <li>Katılım gönüllüdür; istediğin an nedensiz bırakabilirsin.</li>
+  <li>Örnek raporlar yapay verilerle üretilmiştir, gerçek bir kişiye ait değildir.</li>
+</ul>
+<span class="sq"></span>Okudum, anladım ve katılmayı kabul ediyorum. &nbsp;&nbsp; İmza: <span class="line" style="min-width:160px"></span>
+</div>
+
+<h2>Kısa bilgiler</h2>
+<p>Yaş: <span class="line" style="min-width:60px"></span> &nbsp;&nbsp;
+Cinsiyet: <span class="sq"></span>Kadın <span class="sq"></span>Erkek <span class="sq"></span>Belirtmek istemiyorum</p>
+<p>Akıllı telefon kullanımın: <span class="sq"></span>Çok rahat <span class="sq"></span>Rahat <span class="sq"></span>Biraz zorlanırım <span class="sq"></span>Zorlanırım</p>
+<p>Daha önce parmak oksimetresi (parmağa takılan nabız/oksijen ölçer) kullandın mı? <span class="sq"></span>Evet <span class="sq"></span>Hayır</p>
+<p>Uyku apnesini daha önce duymuş muydun? <span class="sq"></span>Evet <span class="sq"></span>Hayır</p>
+
+<h2>Görev 1 – Kurulum <span class="small">(moderatör doldurur)</span></h2>
+<table>
+<tr><th style="width:40%">Ölçüm</th><th>Sonuç</th></tr>
+<tr><td>Süre (başlangıç → “Kaydı başlat”)</td><td><span class="line" style="min-width:50px"></span> dk <span class="line" style="min-width:50px"></span> sn</td></tr>
+<tr><td>Sonuç</td><td><span class="sq"></span>Yardımsız tamamladı &nbsp; <span class="sq"></span>Yardımla tamamladı &nbsp; <span class="sq"></span>Tamamlayamadı</td></tr>
+<tr><td>Verilen ipucu sayısı</td><td><span class="line" style="min-width:50px"></span></td></tr>
+<tr><td>Takıldığı adım(lar)</td><td><span class="sq"></span>Sensörü takma <span class="sq"></span>Uygulamayı bulma <span class="sq"></span>Sinyali “iyi” yapma <span class="sq"></span>Kaydı başlatma <span class="sq"></span>Yok</td></tr>
+<tr><td>Uygulama içi yardımı (rehber, “Bağlanmıyor mu?”) kullandı mı?</td><td><span class="sq"></span>Evet <span class="sq"></span>Hayır</td></tr>
+<tr><td>Notlar</td><td style="height:44px"></td></tr>
+</table>
+</section>
+
+<!-- ═════════════ 3. Görev 2: rapor anlama ═════════════ -->
+<section class="page">
+<div class="head"><div><h1>Görev 2 – Rapor okuma</h1><p class="sub">Her raporu oku, sonra o rapor için soruları işaretle. Raporlar gerçek kişilere ait değildir.</p></div>
+<div class="code">Katılımcı kodu: <span class="line" style="min-width:70px"></span><br>Verilen sıra: <span class="line" style="min-width:70px"></span></div></div>
+
+<!-- Her rapor için aynı üç soru -->
+<table>
+<tr><th style="width:34%">Soru</th><th class="c">Rapor A</th><th class="c">Rapor B</th><th class="c">Rapor C</th></tr>
+<tr><td colspan="4"><b>1. Bu rapora göre kişinin genel sonucu hangisi?</b></td></tr>
+<tr><td>Düşük (belirgin risk yok)</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>Dikkat</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>Önemli</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>Bilmiyorum</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td colspan="4"><b>2. Bu kişi şimdi ne yapmalı?</b> (birini seç)</td></tr>
+<tr><td>a) Şu an bir şey yapması gerekmez; şikâyeti olursa doktora danışır</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>b) Aile hekimine danışmalı ve 2–3 gece daha ölçmeli</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>c) Uyku polikliniğinden randevu almalı</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>d) Cihaz uyku apnesi teşhisi koydu; doğrudan tedaviye başlamalı</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td colspan="4"><b>3. Bu rapor kesin bir teşhis midir?</b></td></tr>
+<tr><td>Evet</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>Hayır</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td colspan="4"><b>4. Raporu anlamak ne kadar kolaydı?</b> (1 = çok zor, 5 = çok kolay)</td></tr>
+<tr><td>1 &nbsp; 2 &nbsp; 3 &nbsp; 4 &nbsp; 5 → yaz</td><td class="c"><span class="line" style="min-width:30px"></span></td><td class="c"><span class="line" style="min-width:30px"></span></td><td class="c"><span class="line" style="min-width:30px"></span></td></tr>
+</table>
+
+<p class="q">Raporda anlamadığın bir kelime ya da bölüm oldu mu? Hangisi?</p>
+<div class="write"></div><div class="write"></div>
+</section>
+
+<!-- ═════════════ 4. SUS + açık sorular ═════════════ -->
+<section class="page">
+<div class="head"><div><h1>Anket – Sistem Kullanılabilirlik Ölçeği (SUS)</h1><p class="sub">Uygulamayı ve cihazı düşünerek her cümleye ne kadar katıldığını işaretle. Çok düşünme, ilk izlenimin yeterli.</p></div>
+<div class="code">Katılımcı kodu: <span class="line" style="min-width:70px"></span></div></div>
+
+<table>
+<tr><th style="width:4%">#</th><th>İfade</th><th class="c" style="width:9%">Kesinlikle katılmıyorum<br>1</th><th class="c" style="width:6%">2</th><th class="c" style="width:6%">3</th><th class="c" style="width:6%">4</th><th class="c" style="width:9%">Kesinlikle katılıyorum<br>5</th></tr>
+<tr><td>1</td><td>Bu sistemi sık sık kullanmak isteyeceğimi düşünüyorum.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>2</td><td>Sistemi gereksiz yere karmaşık buldum.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>3</td><td>Sistemin kullanımının kolay olduğunu düşündüm.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>4</td><td>Bu sistemi kullanabilmek için teknik bilgisi olan birinin desteğine ihtiyaç duyacağımı düşünüyorum.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>5</td><td>Sistemdeki işlevlerin birbiriyle iyi bütünleştiğini düşündüm.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>6</td><td>Sistemde çok fazla tutarsızlık olduğunu düşündüm.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>7</td><td>Çoğu insanın bu sistemi kullanmayı çok çabuk öğreneceğini düşünüyorum.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>8</td><td>Sistemi kullanmayı çok zahmetli buldum.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>9</td><td>Sistemi kullanırken kendimden emin hissettim.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+<tr><td>10</td><td>Bu sistemi kullanmaya başlamadan önce birçok şey öğrenmem gerekti.</td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td><td class="c"><span class="sq"></span></td></tr>
+</table>
+<p class="small">SUS: Brooke J., “SUS: A ‘quick and dirty’ usability scale”, 1996. Türkçe ifadeler Demirkol ve Şeneler (2018) uyarlamasına dayanır.</p>
+
+<h2>Son iki soru</h2>
+<p class="q">Kurulumda ya da raporda seni en çok zorlayan şey neydi?</p>
+<div class="write"></div><div class="write"></div><div class="write"></div>
+<p class="q">Bu cihazı kendin ya da bir yakının için kullanır mıydın? Neden?</p>
+<div class="write"></div><div class="write"></div><div class="write"></div>
+
+<p style="margin-top:22px; text-align:center; color:#17375e"><b>Katıldığın için teşekkür ederiz!</b></p>
+</section>
+
+</body>
+</html>

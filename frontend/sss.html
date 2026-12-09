@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sık sorulanlar · Uyku Tarama</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="ui.js?v=3"></script>
+</head>
+<body>
+<main class="prose">
+  <div class="page-head">
+    <h1>Sık sorulanlar</h1>
+    <p class="muted">Sonucunu anlamana yardım edecek kısa cevaplar. Hepsi uyku tıbbı kılavuzlarına dayanır; teşhis yerine geçmez.</p>
+  </div>
+
+  <input id="faq-q" class="faq-search" type="search" placeholder="Soru ara: horlama, ODI, doktor…" aria-label="Sorularda ara">
+  <p id="faq-none" class="muted" hidden>Bu kelimeyle ilgili soru bulunamadı.</p>
+
+  <section class="card faq">
+    <h2>Sonucum ne anlama geliyor?</h2>
+
+    <details id="odi"><summary>ODI ne demek?</summary>
+      <p><b>Oksijen desatürasyon indeksi.</b> Kandaki oksijenin senin normal seviyenden en az 3 puan düşüp en az 10 saniye
+        orada kaldığı olayların <b>saatlik sayısıdır</b>. Örneğin 6 saatlik geçerli kayıtta 30 olay varsa ODI = 5'tir.</p>
+      <p>5'in altı normal kabul edilir. 10 ve üstünde uygulama doktora görünmeni önerir.
+        Ayrıntılı tablo <a href="nasil.html">Nasıl çalışır</a> sayfasında.</p>
+    </details>
+
+    <details id="yuzde3"><summary>Oksijenim birkaç puan düştü, bu tehlikeli mi?</summary>
+      <p>Uyurken oksijenin arada bir kısa süre 2–3 puan oynaması sağlıklı insanlarda da olur. Önemli olan <b>tek bir düşüş
+        değil, gece boyunca kaç kez tekrarlandığıdır</b>; ODI tam olarak bunu ölçer.</p>
+      <p>Sık tekrarlanan düşüşler, nefesin uykuda defalarca azaldığını gösterebilir. Bu da uzun vadede tansiyon, kalp ve
+        gündüz yorgunluğu açısından önemlidir. Bu yüzden yüksek sonuçta doktora görünmen önerilir.</p>
+    </details>
+
+    <details id="dusuk-horlama"><summary>Sonucum düşük çıktı ama horluyorum. Uyku apnem yok mu?</summary>
+      <p><b>Kesin söylenemez.</b> Bu cihaz yalnızca oksijen düşüşlerini sayar. Bazı apneler (özellikle gençlerde ve zayıf
+        kişilerde) oksijeni çok düşürmeden uykuyu böler ve bu cihazla yakalanmayabilir.</p>
+      <p>Yüksek sesle horlama, gündüz uykululuk, sabah baş ağrısı ya da yanındakinin gördüğü nefes durmaları varsa
+        <b>sonuç düşük çıksa da bir doktora danış</b>.</p>
+    </details>
+
+    <details id="yuksek"><summary>Sonucum yüksek çıktı. Uyku apnem var mı?</summary>
+      <p>Bu cihaz <b>teşhis koymaz</b>, sadece doktora görünmen gerekip gerekmediğini söyler. Yüksek ODI uyku apnesiyle
+        uyumludur ama başka nedenleri de olabilir (akciğer hastalıkları, yükseklik, ölçüm hatası).</p>
+      <p>Kesin tanı uyku laboratuvarında konur. Raporunu “Doktor için yazdır / PDF” ile kaydedip randevuna götür.</p>
+    </details>
+
+    <details id="spo2-deger"><summary>En düşük oksijen değerim çok düşük görünüyor. Endişelenmeli miyim?</summary>
+      <p>Sensörümüz ticari bir oksimetreyle karşılaştırılmadığı için <b>mutlak değerler yaklaşıktır</b>; birkaç puan
+        yanlış olabilir. Tarama bu yüzden tek bir en düşük değere değil, senin kendi seviyenden düşüşlerin sayısına bakar.</p>
+      <p>Yine de gündüz, uyanıkken nefes darlığı, morarma ya da göğüs ağrısı yaşıyorsan bu cihazı beklemeden doktora başvur.</p>
+    </details>
+
+    <details id="geceler-farkli"><summary>Neden her gece farklı sonuç çıkıyor?</summary>
+      <p>Bu normaldir. Uyku apnesi gece gece değişir: sırtüstü yatmak, alkol, yorgunluk, burun tıkanıklığı ve uyku ilaçları
+        olay sayısını artırabilir. Sensörün kayması da geçerli süreyi değiştirir.</p>
+      <p>Bu yüzden <b>2–3 gecenin ortalaması</b> tek geceden daha güvenilirdir. “Geceler” sayfasında gidişatı görebilirsin.
+        Sabah notuna etiket eklersen (örneğin “Alkol aldım”) farkın nedenini sonradan anlamak kolaylaşır.</p>
+    </details>
+
+    <details id="stopbang"><summary>STOP-BANG nedir, neden soruluyor?</summary>
+      <p>Doktorların uyku apnesi riskini tahmin etmek için kullandığı 8 soruluk kısa bir ankettir. Adı İngilizce baş harflerden gelir: horlama (<b>S</b>noring), yorgunluk (<b>T</b>ired),
+        gözlenen nefes durması (<b>O</b>bserved), tansiyon (<b>P</b>ressure), kilo (<b>B</b>MI), yaş (<b>A</b>ge),
+        boyun çevresi (<b>N</b>eck) ve cinsiyet (<b>G</b>ender).</p>
+      <p>Oksijen ölçümünün kaçırabileceği apneleri yakalamaya yardım eder. Bu yüzden rapor iki sonucu birlikte değerlendirir.
+        <a href="profil.html">Profil</a> sayfasından doldurabilirsin.</p>
+    </details>
+  </section>
+
+  <section class="card faq">
+    <h2>Doktor ve tedavi</h2>
+
+    <details id="doktor-hangi"><summary>Hangi doktora gitmeliyim?</summary>
+      <p>İlk adım olarak <b>aile hekimine</b> gidebilirsin. Uyku apnesine genellikle <b>göğüs hastalıkları</b>,
+        <b>kulak burun boğaz</b> ya da <b>nöroloji</b> bölümlerindeki uyku poliklinikleri bakar.</p>
+      <p>Randevuya raporun çıktısını, varsa birkaç gecenin sonucunu ve şikâyetlerinin listesini götür.</p>
+    </details>
+
+    <details id="psg"><summary>Uyku laboratuvarında ne yapılıyor?</summary>
+      <p>Buna <b>polisomnografi</b> denir. Hastanede bir gece uyursun. Beyin dalgaları, nefes akışı, göğüs hareketi,
+        oksijen, kalp ve bacak hareketleri aynı anda kaydedilir. Ağrısız bir testtir.</p>
+      <p>Sonuçta <b>AHI</b> (saatte kaç nefes durması ya da azalması olduğu) hesaplanır ve kesin tanı buna göre konur.
+        Bazı durumlarda doktor evde yapılan basitleştirilmiş bir test de önerebilir.</p>
+    </details>
+
+    <details id="tedavi"><summary>Uyku apnesi tedavi edilir mi?</summary>
+      <p>Evet, iyi tedavi seçenekleri var. Hangisinin uygun olduğuna doktor karar verir. En sık kullanılanlar:</p>
+      <ul>
+        <li><b>CPAP:</b> uykuda takılan, nefes yolunu hava basıncıyla açık tutan maske. Orta ve ağır apnede en etkili tedavidir.</li>
+        <li><b>Kilo vermek, alkolü azaltmak, yan yatmak:</b> hafif apnede tek başına yetebilir.</li>
+        <li><b>Ağız içi aparat:</b> çeneyi hafifçe öne tutan, diş hekimi tarafından yapılan bir aparat.</li>
+        <li><b>Cerrahi:</b> burun ya da boğazda belirgin bir darlık varsa.</li>
+      </ul>
+    </details>
+
+    <details id="acil"><summary>Hangi durumda beklemeden doktora gitmeliyim?</summary>
+      <ul>
+        <li>Araç kullanırken ya da çalışırken uyuyakalıyorsan.</li>
+        <li>Uykudan boğulma hissiyle sık uyanıyorsan.</li>
+        <li>Tansiyonun ilaçla bile kontrol altına alınamıyorsa.</li>
+        <li>Gündüz de nefes darlığı, göğüs ağrısı ya da çarpıntı yaşıyorsan.</li>
+      </ul>
+      <p>Bu durumlarda sonucun ne çıktığından bağımsız olarak en kısa sürede bir doktora başvur.</p>
+    </details>
+  </section>
+
+  <section class="card faq">
+    <h2>Ölçüm ve kullanım</h2>
+
+    <details id="takma"><summary>Sensörü nasıl takmalıyım?</summary>
+      <ul>
+        <li>Işıklı yüzü <b>işaret ya da orta parmağının ucuna</b>, tırnağın tersine gelecek şekilde yerleştir.</li>
+        <li>Bandı kan dolaşımını kesmeyecek kadar gevşek, kaymayacak kadar sıkı bağla.</li>
+        <li>O parmakta oje ya da takma tırnak olmasın; elin üşümesin.</li>
+        <li>Kayda başlamadan önce “Bu gece” sayfasında canlı nabzın göründüğünü kontrol et.</li>
+      </ul>
+    </details>
+
+    <details id="kisa"><summary>“Geçerli kayıt” neden kısa çıktı?</summary>
+      <p>Parmak sensörden çıktığında, sen hareket ettiğinde ya da sinyal zayıf olduğunda o bölümler bozuk sayılıp atılır.
+        Geçerli süre <b>4 saatin altındaysa</b> sonuç güvenilir sayılmaz; yeni bir gece kaydı al.</p>
+      <p>Bandı biraz daha sıkı takmak ve elini yorganın altında, sıcak tutmak genellikle yardımcı olur.</p>
+    </details>
+
+    <details id="etkenler"><summary>Alkol, ilaç ya da yatış şekli sonucu etkiler mi?</summary>
+      <p>Evet. <b>Alkol, uyku ilaçları ve sırtüstü yatmak</b> nefes yolunu daha kolay kapanır hâle getirir ve olay
+        sayısını artırabilir. Burun tıkanıklığı da etkiler.</p>
+      <p>Bunları rapordaki <b>sabah notuna</b> etiket olarak eklersen doktorun sonucu daha doğru yorumlar.</p>
+    </details>
+
+    <details id="bilgisayar"><summary>Gece bilgisayar kapanırsa ya da Wi-Fi koparsa ne olur?</summary>
+      <p>Sensör son <b>5 dakikanın</b> ölçümlerini kendi hafızasında tutar ve bağlantı gelince gönderir. Kesinti bundan uzun
+        sürerse o aralık rapora girmez. Bu yüzden gece boyunca bilgisayar açık, şarjda ve uyku modunda olmamalı.</p>
+    </details>
+
+    <details id="veri"><summary>Verilerim nerede saklanıyor?</summary>
+      <p>Tüm ölçümler ve raporlar <b>yalnızca evindeki bilgisayarda</b> saklanır; internete ya da başka bir sunucuya
+        gönderilmez. Verilerini istediğin an indirebilir ya da tamamen silebilirsin.
+        Ayrıntılar <a href="kvkk.html">KVKK ve gizlilik</a> sayfasında.</p>
+    </details>
+
+    <details id="kimler"><summary>Herkes kullanabilir mi?</summary>
+      <p>Eşikler <b>yetişkinler</b> için belirlendi; çocuklarda uyku apnesi farklı değerlendirilir, bu cihaz çocuklar için
+        uygun değildir. Kalp ritim bozukluğu, kronik akciğer hastalığı ya da oksijen tedavisi alıyorsan sonuçları mutlaka
+        doktorunla birlikte yorumla.</p>
+    </details>
+  </section>
+
+  <p class="note">Bu cevaplar genel bilgi amaçlıdır ve doktor muayenesinin yerini tutmaz.</p>
+</main>
+<script>
+  UI.nav("nasil");
+  // Bağlantıyla gelinen soruyu aç ve göster (rapor.html → sss.html#odi)
+  function openHash() {
+    const d = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView({ block: "start" }); d.classList.add("flash"); }
+  }
+  openHash();
+  addEventListener("hashchange", openHash);
+
+  // Basit arama: soru ve cevap metninde geçen kelimeye göre süz
+  const norm = (s) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "");
+  document.getElementById("faq-q").addEventListener("input", (e) => {
+    const q = norm(e.target.value.trim());
+    let shown = 0;
+    document.querySelectorAll(".faq").forEach((sec) => {
+      let any = false;
+      sec.querySelectorAll("details").forEach((d) => {
+        const hit = !q || norm(d.textContent).includes(q);
+        d.hidden = !hit; d.open = !!q && hit; any ||= hit; shown += hit;
+      });
+      sec.hidden = !any;
+    });
+    document.getElementById("faq-none").hidden = shown > 0;
+  });
+</script>
+</body>
+</html>

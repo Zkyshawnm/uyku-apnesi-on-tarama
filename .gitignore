@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+.DS_Store
+# Wi-Fi şifresi ve cihaz anahtarı: asla depoya girmesin
+firmware/**/secrets.h
+
+# Android derleme çıktıları ve yerel ayarlar
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.keystore
+*.jks
+
+# Büyük/yerel veri ve yedekler
+data/
+*.db
+*.db-wal
+*.db-shm

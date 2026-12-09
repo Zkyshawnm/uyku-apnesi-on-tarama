@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#17375E</color>
+    <color name="sky">#E4E9FB</color>
+    <color name="ink">#1D2733</color>
+    <color name="muted">#5F6B7A</color>
+    <color name="blue">#2563EB</color>
+    <color name="red">#C0392B</color>
+</resources>

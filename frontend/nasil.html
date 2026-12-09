@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nasıl çalışır · Uyku Tarama</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="ui.js?v=3"></script>
+</head>
+<body>
+<main class="prose">
+  <div class="page-head">
+    <h1>Nasıl çalışır?</h1>
+    <p class="muted">Ne ölçtüğümüz, sonucu nasıl hesapladığımız ve ne kadar güvenebileceğin. Aklına takılanlar için <a href="sss.html">sık sorulanlar</a>.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ne ölçer?</h2>
+    <p>Parmağına takılan sensör, parmak ucuna kırmızı ve kızılötesi ışık gönderir ve geri dönen ışığı ölçer.
+      Kalp her attığında parmaktaki kan miktarı biraz değişir; bu değişimden <b>nabzın</b>, iki ışığın oranından da
+      kandaki <b>oksijen oranı (SpO₂)</b> hesaplanır.</p>
+    <p>Uyku apnesinde uyurken nefes yolu tıkanır ya da daralır; nefes azalınca kandaki oksijen birkaç puan düşer,
+      nefes açılınca geri yükselir. Cihaz, gece boyunca bu <b>düşüşleri sayar</b>.</p>
+  </div>
+
+  <div class="card">
+    <h2>Sonuç nasıl hesaplanır?</h2>
+    <ol>
+      <li>Her saniye için oksijen oranı ve nabız hesaplanır.</li>
+      <li>Parmak kaydığında ya da elini oynattığında oluşan bozuk ölçümler atılır.</li>
+      <li>Senin o anki normal seviyen bulunur: önceki 2 dakikadaki yüksek değerler.</li>
+      <li>Oksijen bu seviyenin <b>en az 3 puan altına inip en az 10 saniye</b> orada kalırsa bir “olay” sayılır.
+        Bu, uyku tıbbında kullanılan tanımdır.</li>
+      <li>Olay sayısı geçerli kayıt saatine bölünür: buna <b>ODI</b> (oksijen desatürasyon indeksi) denir.</li>
+    </ol>
+    <table>
+      <thead><tr><th>ODI (olay/saat)</th><th>Seviye</th><th>Öneri</th></tr></thead>
+      <tbody>
+        <tr><td>5'in altı</td><td><span class="badge normal">normal</span></td><td>Belirgin düşüş örüntüsü yok</td></tr>
+        <tr><td>5 – 10</td><td><span class="badge hafif">hafif</span></td><td>Şikâyetin varsa doktora danış</td></tr>
+        <tr><td>10 – 15</td><td><span class="badge orta">hafif · doktora görün</span></td><td>Uyku laboratuvarı için doktora görün (tarama eşiği)</td></tr>
+        <tr><td>15 – 30</td><td><span class="badge orta">orta</span></td><td>Uyku laboratuvarı için doktora görün</td></tr>
+        <tr><td>30 ve üstü</td><td><span class="badge ağır">ağır</span></td><td>En kısa sürede doktora görün</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted" style="margin-top: 10px">Rapor, sensör sonucunu <b>STOP-BANG</b> anketiyle (horlama, yorgunluk,
+      gözlenen nefes durması, tansiyon, kilo, yaş, boyun çevresi, cinsiyet) birlikte değerlendirir.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ne kadar doğru?</h2>
+    <p>Algoritmayı iki şekilde test ettik.</p>
+    <p><b>Gerçek hasta geceleri.</b> Uyku laboratuvarında incelenmiş 25 hastanın kayıtlarını (PhysioNet, UCDDB veri seti)
+      algoritmamızdan geçirdik ve laboratuvarın sonucuyla (AHI) karşılaştırdık:</p>
+    <div class="stat-row">
+      <div class="stat"><b>0,87</b><span>Bizim sonucumuz ile laboratuvar sonucu arasındaki uyum (korelasyon, 1 = tam uyum)</span></div>
+      <div class="stat"><b>%86</b><span>Orta-ağır uyku apnesi olanların “doktora görün” uyarısı alma oranı (duyarlılık)</span></div>
+      <div class="stat"><b>%82</b><span>Orta-ağır apnesi olmayanların uyarı almama oranı (özgüllük)</span></div>
+    </div>
+    <p><b>Kendin dene.</b> <a href="nefes.html">Nefes tutma testi</a> ile sensörün gerçek bir oksijen düşüşünü
+      yakaladığını 2 dakikada görebilirsin.</p>
+    <p><b>Sonucu bilinen yapay geceler.</b> Olay sayısını bildiğimiz 12 yapay gecede olayları ortalama %3,9 hatayla
+      saydık; seviye 12 gecenin 12'sinde doğru çıktı.</p>
+    <p class="small muted">Duyarlılık ve özgüllük, eşiğin seçilmediği gecede test edilerek (birini dışarıda bırakma yöntemi) hesaplandı.
+      25 gece küçük bir örneklem olduğu için gerçek değer bundan biraz farklı olabilir.</p>
+  </div>
+
+  <div class="card">
+    <h2>Sınırlamalar</h2>
+    <ul>
+      <li><b>Teşhis koymaz.</b> Kesin tanı için uyku laboratuvarında polisomnografi gerekir. Sonuç ne çıkarsa çıksın,
+        şikâyetlerin (yüksek horlama, gündüz uykululuk, nefes durması) varsa doktora danış.</li>
+      <li><b>Oksijen değerleri yaklaşıktır.</b> Sensör ticari bir oksimetreyle karşılaştırılmadı. Bu yüzden tarama,
+        mutlak değerlere değil senin kendi seviyenden düşüşlere dayanır.</li>
+      <li><b>Hareket ve parmak kayması</b> ölçümü bozar; bozuk bölümler atılır. Geçerli kayıt 4 saatin altındaysa rapor uyarır.</li>
+      <li><b>Tek gece yanıltıcı olabilir.</b> 2–3 gecenin ortalaması daha güvenilirdir (“Geceler” sayfası).</li>
+      <li>Oje, soğuk el, koyu ten rengi ve düşük kan dolaşımı oksijen ölçümünü zorlaştırabilir.</li>
+    </ul>
+    <p><a class="btn-link" href="/#tanitim">Kullanım rehberini aç</a> · <a class="btn-link" href="sss.html">Sık sorulanlar</a></p>
+  </div>
+
+  <div class="card">
+    <h2>Kaynaklar</h2>
+    <ul class="small">
+      <li>American Academy of Sleep Medicine, <i>AASM Manual for the Scoring of Sleep and Associated Events</i> (olay tanımı: ≥ %3 düşüş, ≥ 10 sn).</li>
+      <li>Kapur VK ve ark., Clinical Practice Guideline for Diagnostic Testing for Adult OSA, <i>J Clin Sleep Med</i> 2017.</li>
+      <li>Chung F ve ark., STOP Questionnaire, <i>Anesthesiology</i> 2008.</li>
+      <li>St. Vincent's University Hospital / University College Dublin Sleep Apnea Database (UCDDB), <a href="https://physionet.org/content/ucddb/1.0.0/">physionet.org</a>.</li>
+      <li>Benjafield AV ve ark., Global prevalence of obstructive sleep apnoea, <i>Lancet Respir Med</i> 2019.</li>
+    </ul>
+  </div>
+
+  <p class="note">Bu uygulama Atlas Üniversitesi Disiplinlerarası Tasarım Projesi kapsamında Team 24 tarafından geliştirilen bir prototiptir.</p>
+</main>
+<script>UI.nav("nasil");</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Geceler · Uyku Tarama</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="ui.js?v=3"></script>
+</head>
+<body>
+<main>
+  <div class="page-head">
+    <h1>Geceler</h1>
+    <p class="muted">Bütün kayıtların ve geceden geceye gidişat.</p>
+  </div>
+
+  <div class="card">
+    <h2>Gidişat</h2>
+    <p id="trend-empty" class="empty">En az 2 gece kaydedince burada geceden geceye değişim görünecek.
+      Tek gece yanıltıcı olabilir; 2–3 gecelik ortalama daha güvenilirdir.</p>
+    <div id="trend" hidden>
+      <p id="trend-summary" class="small"></p>
+      <span class="muted small trend-label">ODI (%3) · olay/saat</span>
+      <svg id="trend-odi" class="trend" height="170" role="img" aria-label="Gecelere göre ODI"></svg>
+      <span class="muted small trend-label">Kendi seviyenden en büyük düşüş · puan</span>
+      <svg id="trend-drop" class="trend" height="130" role="img" aria-label="Gecelere göre en büyük düşüş"></svg>
+    </div>
+    <div id="tip" class="tip" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2>Bütün geceler</h2>
+    <ul id="history" class="list"><li class="loading"><span class="spinner"></span>Yükleniyor…</li></ul>
+  </div>
+
+  <p class="note">ODI: saat başına oksijenin kendi seviyenden en az 3 puan düşüp en az 10 saniye öyle kaldığı olay sayısı.
+    10 ve üstü uyku laboratuvarında değerlendirme önerisidir. Bu bir ön taramadır, teşhis koymaz.</p>
+</main>
+<script>
+  UI.nav("geceler");
+  const $ = (id) => document.getElementById(id);
+  const fmtDate = (ms) => new Date(ms).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const fmtDuration = (ms) => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)} sa ${m % 60} dk`; };
+  const shortDate = (ms) => new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const RISK_COLOR = { normal: "--ok", hafif: "--warn", orta: "--bad", "ağır": "--bad" };
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, text) => {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  let nights = [];
+
+  async function getJSON(url) {
+    const res = await fetch(url);
+    if (res.status === 401) { location.href = "giris.html"; throw new Error("Giriş yapılmamış"); }
+    return res.json();
+  }
+
+  function showTip(evt, n) {
+    const tip = $("tip"), s = n.summary;
+    tip.replaceChildren();
+    const lines = [
+      [fmtDate(n.started_at), true],
+      [UI.odiBadge(s, n.risk).text],
+      [s.max_drop != null ? `En büyük düşüş ${UI.num(s.max_drop)} puan` : `En düşük SpO₂ ${UI.pct(s.min_spo2)}`],
+      [`Geçerli kayıt ${UI.num(s.valid_h)} sa${n.device === "sentetik" ? " · test verisi" : ""}`],
+    ];
+    for (const [t, bold] of lines) tip.append(Object.assign(document.createElement(bold ? "b" : "div"), { textContent: t }));
+    tip.hidden = false;
+    const box = tip.parentElement.getBoundingClientRect();
+    const x = Math.min(evt.clientX - box.left + 12, box.width - tip.offsetWidth - 8);
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${evt.clientY - box.top + 12}px`;
+  }
+  const hideTip = () => { $("tip").hidden = true; };
+
+  function drawTrend() {
+    $("trend-empty").hidden = nights.length >= 2;
+    $("trend").hidden = nights.length < 2;
+    if (nights.length < 2) return;
+    const last3 = nights.slice(-3);
+    const avg = (k) => last3.reduce((a, n) => a + (n.summary[k] ?? 0), 0) / last3.length;
+    $("trend-summary").textContent = `Son ${last3.length} gecenin ortalaması: ODI ${UI.num(avg("odi3"))} olay/saat, en büyük düşüş ${UI.num(avg("max_drop"))} puan.`;
+
+    const pad = { l: 30, r: 8, t: 14, b: 34 };
+    const plot = (svg, maxV, minV, ticks, drawMarks) => {
+      svg.replaceChildren();
+      const w = svg.getBoundingClientRect().width, h = Number(svg.getAttribute("height"));
+      if (w < 100) return;
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const slot = (w - pad.l - pad.r) / nights.length;
+      const y = (v) => pad.t + (1 - (Math.min(Math.max(v, minV), maxV) - minV) / (maxV - minV)) * (h - pad.t - pad.b);
+      for (const t of ticks) {
+        svg.append(el("line", { x1: pad.l, x2: w - pad.r, y1: y(t.v), y2: y(t.v), stroke: css(t.color || "--border"),
+          "stroke-dasharray": t.color ? "4 4" : "", "stroke-width": 1 }));
+        svg.append(el("text", { x: 2, y: y(t.v) + 4, class: "axis" }, UI.num(t.v)));
+      }
+      nights.forEach((n, i) => {
+        const cx = pad.l + slot * (i + 0.5);
+        svg.append(el("text", { x: cx, y: h - pad.b + 14, class: "axis", "text-anchor": "middle" }, shortDate(n.started_at)));
+        drawMarks(svg, n, cx, slot, y, h);
+        const hit = el("rect", { x: cx - slot / 2, y: 0, width: slot, height: h, fill: "transparent" });
+        hit.addEventListener("mousemove", (e) => showTip(e, n));
+        hit.addEventListener("mouseleave", hideTip);
+        hit.addEventListener("click", () => { location.href = `rapor.html?id=${n.id}`; });
+        hit.style.cursor = "pointer";
+        svg.append(hit);
+      });
+    };
+
+    const maxOdi = Math.max(35, ...nights.map((n) => n.summary.odi3 * 1.15));
+    plot($("trend-odi"), maxOdi, 0, [{ v: 0 }, { v: 5, color: "--muted" }, { v: 10, color: "--bad" }, { v: 15, color: "--muted" }, { v: 30, color: "--muted" }],
+      (svg, n, cx, slot, y, h) => {
+        const bw = Math.min(28, slot * 0.6), top = y(n.summary.odi3), base = y(0), r = Math.min(4, (base - top) / 2);
+        const x0 = cx - bw / 2, x1 = cx + bw / 2;
+        svg.append(el("path", {
+          d: `M${x0},${base} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x1 - r} Q${x1},${top} ${x1},${top + r} V${base} Z`,
+          fill: css(RISK_COLOR[UI.odiBadge(n.summary, n.risk).cls] || "--muted"), opacity: n.device === "sentetik" ? 0.45 : 1,
+        }));
+        svg.append(el("text", { x: cx, y: top - 4, class: "val", "text-anchor": "middle" }, UI.num(n.summary.odi3)));
+        svg.append(el("text", { x: cx, y: h - pad.b + 27, class: "axis", "text-anchor": "middle" }, n.risk.level));
+      });
+
+    // Eski raporlarda max_drop yok: onları atla
+    const drops = nights.map((n) => n.summary.max_drop).filter((v) => v != null);
+    const hi = Math.max(10, Math.ceil(Math.max(...drops, 0) / 5) * 5 + 2);
+    const pts = [];
+    plot($("trend-drop"), hi, 0, [0, 3, Math.round(hi / 2), hi].filter((v, i, a) => a.indexOf(v) === i).map((v) => ({ v, color: v === 3 ? "--muted" : undefined })),
+      (svg, n, cx, slot, y) => { if (n.summary.max_drop != null) pts.push([cx, y(n.summary.max_drop), n]); });
+    const svg = $("trend-drop"), firstHit = () => svg.querySelector("rect");
+    svg.insertBefore(el("polyline", { points: pts.map((p) => p.slice(0, 2).join(",")).join(" "), fill: "none",
+      stroke: css("--spo2"), "stroke-width": 2 }), firstHit());
+    for (const [x, y, n] of pts) {
+      svg.insertBefore(el("circle", { cx: x, cy: y, r: 4.5, fill: css("--spo2"), stroke: css("--panel"), "stroke-width": 2 }), firstHit());
+      svg.insertBefore(el("text", { x, y: y - 9, class: "val", "text-anchor": "middle" }, UI.num(n.summary.max_drop)), firstHit());
+    }
+  }
+  window.addEventListener("resize", drawTrend);
+
+  async function load() {
+    const list = await getJSON("/api/recordings");
+    nights = list.filter((r) => r.ended_at && r.summary).sort((a, b) => a.started_at - b.started_at).slice(-14);
+    drawTrend();
+    const ul = $("history");
+    ul.replaceChildren();
+    const done = list.filter((r) => r.ended_at).sort((a, b) => b.started_at - a.started_at);
+    if (!done.length) {
+      ul.append(Object.assign(document.createElement("li"), { className: "empty", textContent: "Henüz tamamlanmış kayıt yok. İlk gece kaydını “Bu gece” sekmesinden başlatabilirsin." }));
+    }
+    for (const r of done) {
+      const li = document.createElement("li");
+      const left = document.createElement("div");
+      left.append(Object.assign(document.createElement("a"), { href: `rapor.html?id=${r.id}`, textContent: fmtDate(r.started_at) }));
+      left.append(Object.assign(document.createElement("div"), { className: "small muted",
+        textContent: `${fmtDuration(r.ended_at - r.started_at)}${r.device === "sentetik" ? " · test verisi" : ""}` }));
+      const right = document.createElement("span");
+      if (r.risk) {
+        UI.setBadge(right, r.summary, r.risk);
+      } else {
+        right.className = "small muted";
+        right.textContent = "rapor yok";
+      }
+      li.append(left, right);
+      ul.append(li);
+    }
+  }
+  load().catch(UI.netError);
+</script>
+</body>
+</html>

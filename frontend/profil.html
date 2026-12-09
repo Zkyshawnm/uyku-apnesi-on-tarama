@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Profil · Uyku Tarama</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=12">
+  <script src="ui.js?v=3"></script>
+  <style>
+    label { display: block; font-size: 14px; color: var(--muted); }
+    input[type=text], input[type=number], select {
+      display: block; width: 100%; margin-top: 4px; padding: 9px 10px; font: inherit;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
+    .question { padding: 12px 0; border-top: 1px solid var(--border); }
+    .question:first-of-type { border-top: 0; }
+    .question p { margin: 0 0 8px; }
+    .choices { display: flex; gap: 16px; }
+    .choices label { display: flex; gap: 6px; align-items: center; color: var(--text); font-size: 15px; }
+    .sb-items { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; font-size: 14px; }
+    .sb-items .yes { color: var(--bad); } .sb-items .no { color: var(--muted); } .sb-items .missing { color: var(--warn); }
+    .saved { color: var(--ok); font-size: 14px; margin-left: 10px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="page-head">
+    <h1>Profil ve anket</h1>
+    <p class="muted">Bu bilgiler sabah raporunda sensör ölçümüyle birlikte değerlendirilir.</p>
+  </div>
+
+  <form id="profile-form" class="card">
+    <h2>Kişisel bilgiler</h2>
+    <label>Ad soyad <input type="text" name="fullname" required minlength="2" maxlength="80"></label>
+    <div class="grid">
+      <label>Yaş <input type="number" name="age" min="18" max="120"></label>
+      <label>Cinsiyet
+        <select name="sex"><option value="">Seç</option><option value="K">Kadın</option><option value="E">Erkek</option></select>
+      </label>
+      <label>Boy (cm) <input type="number" name="height_cm" min="100" max="230" step="0.5"></label>
+      <label>Kilo (kg) <input type="number" name="weight_kg" min="30" max="300" step="0.1"></label>
+      <label>Boyun çevresi (cm) <input type="number" name="neck_cm" min="20" max="70" step="0.5"></label>
+    </div>
+    <p class="small muted">Boyun çevresini mezura ile, âdemelmasının hemen altından ölç. Vücut kitle indeksi: <b id="bmi">—</b></p>
+    <button type="submit">Kaydet</button><span id="profile-saved" class="saved" hidden>Kaydedildi</span>
+    <p id="profile-error" class="error small" hidden></p>
+  </form>
+
+  <form id="sb-form" class="card">
+    <h2>STOP-BANG anketi</h2>
+    <p class="small muted">Uyku apnesi taramasında kullanılan 8 maddelik anket. İlk dört soruyu sen cevaplıyorsun,
+      diğer dördü (vücut kitle indeksi, yaş, boyun çevresi, cinsiyet) profilinden hesaplanıyor.</p>
+    <div id="questions"></div>
+    <button type="submit">Kaydet</button><span id="sb-saved" class="saved" hidden>Kaydedildi</span>
+  </form>
+
+  <div class="card">
+    <h2>STOP-BANG sonucun</h2>
+    <div class="row">
+      <span id="sb-badge" class="badge"></span>
+      <span id="sb-score"></span>
+    </div>
+    <ul id="sb-items" class="sb-items"></ul>
+    <p id="sb-missing" class="small" style="color: var(--warn)" hidden></p>
+  </div>
+
+  <div class="card">
+    <h2>Hesabım ve verilerim</h2>
+    <p class="small muted">KVKK kapsamında verilerini istediğin zaman indirebilir ya da tamamen silebilirsin.
+      Hiçbir geceye ait olmayan ham sensör verisi 24 saat sonra kendiliğinden silinir.
+      Ayrıntılar: <a href="kvkk.html">KVKK aydınlatma metni</a>.</p>
+    <div class="row">
+      <a class="btn-link" href="/api/account/export" download>Verilerimi indir (JSON)</a>
+      <a class="btn-link" href="/#tanitim">Kullanım rehberini tekrar göster</a>
+      <button id="logout" class="ghost">Çıkış yap</button>
+    </div>
+    <details style="margin-top: 14px">
+      <summary class="error">Hesabımı ve bütün verilerimi sil</summary>
+      <form id="delete-form" style="margin-top: 10px">
+        <p class="small">Hesabın, profilin, anket cevapların, bütün gece kayıtların ve bu kayıtlara ait ham sensör verisi
+          <b>kalıcı olarak</b> silinir. Bu işlem geri alınamaz. Önce verilerini indirmek isteyebilirsin.</p>
+        <label class="small">Onaylamak için şifren
+          <input type="password" name="password" required autocomplete="current-password" style="display: block; margin-top: 4px; padding: 8px">
+        </label>
+        <button type="submit" class="danger" style="margin-top: 10px">Hesabımı kalıcı olarak sil</button>
+        <p id="delete-error" class="error small" hidden></p>
+      </form>
+    </details>
+  </div>
+
+  <p class="note">STOP-BANG bir tarama anketidir, tanı koymaz. 0-2 puan düşük, 3-4 orta, 5-8 yüksek risk kabul edilir.</p>
+</main>
+<script>
+  UI.nav("profil");
+  const $ = (id) => document.getElementById(id);
+  const PROFILE_FIELDS = ["age", "sex", "height_cm", "weight_kg", "neck_cm"];
+  const SB_LEVEL_CLASS = { "düşük": "normal", "orta": "hafif", "yüksek": "ağır" };
+
+  async function api(url, options = {}) {
+    const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
+    if (res.status === 401) { location.href = "giris.html"; throw new Error("Giriş yapılmamış"); }
+    const body = await res.json();
+    if (!res.ok) throw new Error(Array.isArray(body.detail) ? "Değerleri kontrol et (aralık dışında bir değer var)." : body.detail);
+    return body;
+  }
+
+  function flash(id) {
+    $(id).hidden = false;
+    setTimeout(() => { $(id).hidden = true; }, 2000);
+  }
+
+  function render(me) {
+    const form = $("profile-form");
+    form.fullname.value = me.name;  // form.name formun kendi adıdır, bu yüzden "fullname"
+    for (const key of PROFILE_FIELDS) form[key].value = me.profile[key] ?? "";
+    $("bmi").textContent = UI.num(me.bmi);
+
+    const q = $("questions");
+    q.replaceChildren();
+    for (const [key, text] of Object.entries(me.questions)) {
+      const div = document.createElement("div");
+      div.className = "question";
+      const p = document.createElement("p");
+      p.textContent = text;
+      const choices = document.createElement("div");
+      choices.className = "choices";
+      for (const [value, label] of [["true", "Evet"], ["false", "Hayır"]]) {
+        const l = document.createElement("label");
+        const input = Object.assign(document.createElement("input"), { type: "radio", name: key, value });
+        input.checked = String(me.answers[key]) === value;
+        l.append(input, label);
+        choices.append(l);
+      }
+      div.append(p, choices);
+      q.append(div);
+    }
+
+    const sb = me.stopbang;
+    $("sb-badge").className = `badge ${SB_LEVEL_CLASS[sb.level]}`;
+    $("sb-badge").textContent = sb.complete ? `${sb.level} risk` : "eksik";
+    $("sb-score").textContent = `${sb.score} / 8 puan`;
+    $("sb-items").replaceChildren(...sb.items.map((it) => {
+      const li = document.createElement("li");
+      li.className = it.value === null ? "missing" : it.value ? "yes" : "no";
+      li.textContent = `${it.key} · ${it.label}: ${it.value === null ? "bilgi yok" : it.value ? "evet" : "hayır"}`;
+      return li;
+    }));
+    $("sb-missing").hidden = sb.complete;
+    $("sb-missing").textContent = `Eksik: ${sb.missing.join(", ")}`;
+  }
+
+  $("profile-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const num = (v) => (v === "" ? null : Number(v));
+    $("profile-error").hidden = true;
+    try {
+      render(await api("/api/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          name: f.fullname.value, age: num(f.age.value), sex: f.sex.value || null,
+          height_cm: num(f.height_cm.value), weight_kg: num(f.weight_kg.value), neck_cm: num(f.neck_cm.value),
+        }),
+      }));
+      flash("profile-saved");
+      UI.toast("Profil kaydedildi.", "ok");
+    } catch (err) {
+      $("profile-error").textContent = err.message;
+      $("profile-error").hidden = false;
+    }
+  });
+
+  $("sb-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const answers = {};
+    for (const key of ["snoring", "tired", "observed", "pressure"]) {
+      const checked = e.target.querySelector(`input[name=${key}]:checked`);
+      answers[key] = checked ? checked.value === "true" : null;
+    }
+    try {
+      render(await api("/api/stopbang", { method: "PUT", body: JSON.stringify(answers) }));
+      flash("sb-saved");
+      UI.toast("Anket kaydedildi.", "ok");
+    } catch (err) { UI.netError(err); }
+  });
+
+  api("/api/me").then(render).catch(UI.netError);
+  $("logout").addEventListener("click", async () => {
+    await fetch("/api/logout", { method: "POST" }).catch(() => {});
+    location.href = "giris.html";
+  });
+  document.getElementById("delete-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!confirm("Emin misin? Hesabın ve bütün verilerin kalıcı olarak silinecek.")) return;
+    const err = document.getElementById("delete-error");
+    err.hidden = true;
+    const res = await fetch("/api/account", {
+      method: "DELETE", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: e.target.password.value }),
+    });
+    if (res.ok) { UI.toast("Hesabın ve bütün verilerin silindi.", "ok"); setTimeout(() => { location.href = "giris.html"; }, 1200); return; }
+    const body = await res.json().catch(() => ({}));
+    err.textContent = body.detail || "Silinemedi";
+    err.hidden = false;
+  });
+</script>
+</body>
+</html>
