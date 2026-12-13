@@ -104,10 +104,10 @@ function eq(children, n) {
 // =====================================================================================
 const REPO = "https://github.com/Zkyshawnm/uyku-apnesi-on-tarama";
 const members = [
-  ["Özge Güher", "220504031", "SE (CE role)", "Team leader; embedded firmware, integration, testing"],
-  ["Eslemnur Ceylan", "2205023", "SE (EE role)", "Systems lead: hardware assembly, wiring, power, finger strap"],
-  ["Roni Akın", "2205010", "SE (CE role)", "Signal processing: SpO₂, heart rate, desaturation detection, validation tools"],
-  ["Anıl Aydeniz", "2205045", "SE (CE role)", "Server, database, web report and Android app"],
+  ["Özge Güher", "220504031", "SE (CE and EE role)", "Team leader and integrator: hardware, ESP32 firmware, signal processing and analysis, validation, testing, report"],
+  ["Eslemnur Ceylan", "2205023", "SE (CE role)", "Android app and setup experience: WebView app, server discovery, setup guide"],
+  ["Roni Akın", "2205010", "SE (CE role)", "Web interface: report, charts, trend, breath-hold and FAQ pages"],
+  ["Anıl Aydeniz", "2205045", "SE (CE role)", "Server and data: FastAPI back end, database, accounts, consent, export and deletion"],
   ["Fardosa Mohamed Ahmed", "240506532", "BME", "Physiology, thresholds, human factors, validation protocol and ethics"],
 ];
 
@@ -131,7 +131,7 @@ add(
   ], [28, 72]),
   new Paragraph({ spacing: { after: 200 }, children: [] }),
   table(["Team member (full name)", "Student ID", "Discipline", "Main responsibility in the project"], members, [24, 16, 14, 46]),
-  P("*SE = Software Engineering. The team has no EE student; the electrical work is small (3.3 V wiring, LED settings, USB power) and is covered by the Systems Lead with the BME member (Section 1.4). Every member listed here also appears in the contribution table in Section 10.2.*", { run: { size: 18 } }),
+  P("*SE = Software Engineering. The team has no EE student; the electrical work is small (3.3 V wiring, LED settings, USB power) and is covered by the team leader with the BME member (Section 1.4). Every member listed here also appears in the contribution table in Section 10.2.*", { run: { size: 18 } }),
 );
 
 // ---------------- DECLARATION ----------------
@@ -199,7 +199,7 @@ add(
   P("**Product type: hybrid (instrument with embedded firmware and a user application).** The physical instrument is a MAX30102 finger sensor wired to an ESP32 board. The firmware samples, buffers and uploads the signal. The user application is a web application served from the user's own laptop and also packaged as a small Android app."),
   P("**In scope:** sensor hardware and wiring; ESP32 firmware; signal processing (SpO₂, heart rate, artifact rejection, baseline, desaturation events, ODI); STOP-Bang questionnaire and combined risk category; morning report, doctor printout, trends and FAQ; accounts, consent, export and deletion; validation with synthetic nights, a public PSG dataset, team-member recordings and breath-hold tests."),
   P("**Out of scope:** any diagnosis or clinical use; calibration against a reference oximeter (screening relies on drops from the person's own baseline, Section 3.1); recordings on patients; cloud storage; a certified medical device. Recordings and breath-hold tests were done only by team members on themselves. Tests with volunteers require instructor approval first (Section 7.4)."),
-  P("**Disciplines.** The team has four Software Engineering students covering the CE role and one BME student. There is no EE student; the electrical work is limited to low-voltage parts and is covered by the Systems Lead with the BME member checking skin contact and optical safety."),
+  P("**Disciplines.** The team has four Software Engineering students covering the CE role and one BME student. There is no EE student; the electrical work is limited to low-voltage parts and is covered by the team leader with the BME member checking skin contact and optical safety."),
   H2("1.5  Report outline"),
   P("Section 2 restates the final requirements and the changes since Assignment 2. Section 3 gives the theory and related work. Section 4 summarises the concept selection. Section 5 describes the detailed design of the hardware, firmware, application and interfaces. Section 6 covers the build and the problems solved. Section 7 presents the tests and results, including failed and open tests. Sections 8–10 cover safety and ethics, cost and project management, and Section 11 concludes. The user manual and supporting material are in the appendices."),
 );
@@ -330,15 +330,15 @@ add(
   P("Figure 1 shows the whole product. Samples flow from the finger to the ESP32 over I²C, are buffered in RAM and uploaded over Wi-Fi to a server on the user's own laptop, which stores them, analyses them and serves the user interface. No data goes to a cloud service. Table 8 lists the blocks and their owners."),
   ...figure("fig1_arch.png", 640, "System block diagram: hardware, firmware and user-software layers, interfaces I1–I4 and the discipline that owns each block"),
   table(["Sub-system / block", "Function", "Inputs → Outputs", "Owner (discipline)"], [
-    ["Finger sensor (MAX30102 on strap)", "Illuminate the fingertip and digitise returning light", "Finger tissue → 18-bit red and IR values in the sensor FIFO", "EE role (Eslemnur Ceylan) with BME (Fardosa Mohamed Ahmed)"],
-    ["ESP32 board and power", "Host the firmware; supply 3.3 V to the sensor; Wi-Fi radio", "USB 5 V → 3.3 V rail; I²C master", "EE role (Eslemnur Ceylan)"],
+    ["Finger sensor (MAX30102 on strap)", "Illuminate the fingertip and digitise returning light", "Finger tissue → 18-bit red and IR values in the sensor FIFO", "EE role (Özge Güher) with BME (Fardosa Mohamed Ahmed)"],
+    ["ESP32 board and power", "Host the firmware; supply 3.3 V to the sensor; Wi-Fi radio", "USB 5 V → 3.3 V rail; I²C master", "EE role (Özge Güher)"],
     ["Sensor task (core 1)", "Read the FIFO every 38 ms and time-stamp samples", "I²C data → ring buffer of (time, red, IR)", "CE (Özge Güher)"],
     ["Upload task (core 0)", "Connect to the best known network, upload batches, recover from errors", "Ring buffer → HTTP POST JSON batches", "CE (Özge Güher)"],
     ["Server: storage and API", "Authenticate devices and users, store samples, serve pages and JSON API", "Batches → SQLite rows; HTTP requests → JSON", "CE (Anıl Aydeniz)"],
-    ["Signal processing", "Live quality and vitals; overnight SpO₂, heart rate, cleaning, baseline, events, ODI", "Raw samples → per-second series, events, summary", "CE (Roni Akın) with BME"],
+    ["Signal processing", "Live quality and vitals; overnight SpO₂, heart rate, cleaning, baseline, events, ODI", "Raw samples → per-second series, events, summary", "CE (Özge Güher) with BME"],
     ["Risk assessment", "Combine ODI category with STOP-Bang and blood pressure", "ODI3, answers, profile → low / attention / important", "BME (Fardosa Mohamed Ahmed) with CE (Anıl Aydeniz)"],
-    ["Web / Android interface", "Setup, recording, report, trends, questionnaire, breath-hold test, data control", "JSON → screens, printout, CSV/JSON export", "CE (Anıl Aydeniz)"],
-    ["Validation tools", "Generate synthetic nights; evaluate on UCDDB", "Known events / PSG SpO₂ → error, sensitivity, specificity", "CE (Roni Akın), BME"],
+    ["Web / Android interface", "Setup, recording, report, trends, questionnaire, breath-hold test, data control", "JSON → screens, printout, CSV/JSON export", "CE: web pages (Roni Akın), Android app (Eslemnur Ceylan)"],
+    ["Validation tools", "Generate synthetic nights; evaluate on UCDDB", "Known events / PSG SpO₂ → error, sensitivity, specificity", "CE (Özge Güher), BME"],
   ], [20, 28, 30, 22]),
   caption("Table", "Sub-systems, functions, data flow and owners"),
 
@@ -614,13 +614,13 @@ add(
   ], [9, 31, 34, 26]),
   caption("Table", "Planned versus actual timeline"),
   H2("10.2  Individual contributions"),
-  P("In Table 23 each member describes their own contribution; all members sign to agree with the table."),
+  P("The final division of work differs from the plan in Assignment 1: the team leader took over the hardware, signal processing and validation in addition to the firmware and integration, while Roni Akın, Eslemnur Ceylan and Anıl Aydeniz built the web interface, the Android app and the server. In Table 23 each member describes their own contribution and the part they present in the defence; all members sign to agree with the table."),
   table(["Team member", "Discipline", "Specific contribution (design, build, test, report sections)", "Share %", "Signature"], [
-    ["Özge Güher", "SE (CE role)", "Team coordination; ESP32 firmware (ring buffer, upload, watchdog, known networks); integration of firmware, server and app; overnight, outage and breath-hold tests; repository", "20", ""],
-    ["Eslemnur Ceylan", "SE (EE role)", "Hardware assembly and wiring, power, finger strap; sensor bring-up", "20", ""],
-    ["Roni Akın", "SE (CE role)", "Signal processing (SpO₂, heart rate, cleaning, baseline, events); synthetic-night and UCDDB validation tools", "20", ""],
-    ["Anıl Aydeniz", "SE (CE role)", "FastAPI server, database, web report, trends, export/deletion, Android app", "20", ""],
-    ["Fardosa Mohamed Ahmed", "BME", "OSA physiology, clinical thresholds, STOP-Bang wording, risk messages, cut-off review, validation and user-test protocol, safety and ethics", "20", ""],
+    ["Özge Güher", "SE (CE and EE role)", "Team coordination and integration of all sub-systems; hardware assembly and wiring; ESP32 firmware (ring buffer, upload, watchdog, known networks); signal processing and overnight analysis; synthetic-night and UCDDB validation; overnight, outage and breath-hold tests; repository; most of the report. Presents: introduction, architecture, hardware and firmware, test results, conclusions", "36", ""],
+    ["Eslemnur Ceylan", "SE (CE role)", "Android app (WebView, automatic server discovery, manual address entry, opening downloaded files); setup flow and user manual (Appendix A). Presents: mobile app and live demonstration of the user workflow", "16", ""],
+    ["Roni Akın", "SE (CE role)", "Web interface: home and live signal card, morning report and charts, doctor printout, 14-night trend, breath-hold test and FAQ pages. Presents: user application and the morning report", "16", ""],
+    ["Anıl Aydeniz", "SE (CE role)", "FastAPI server and JSON API, SQLite database, accounts and sessions, KVKK consent, data export and deletion. Presents: server, interfaces, data privacy and security", "16", ""],
+    ["Fardosa Mohamed Ahmed", "BME", "OSA physiology, clinical thresholds, STOP-Bang wording, risk messages, cut-off review, validation and user-test protocol, safety and ethics. Presents: OSA background, clinical thresholds and validation, safety and ethics", "16", ""],
   ], [18, 12, 48, 9, 13]),
   caption("Table", "Individual contributions"),
   H2("10.3  Risk register outcome"),
