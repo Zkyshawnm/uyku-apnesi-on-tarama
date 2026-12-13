@@ -20,3 +20,8 @@ data/
 *.db
 *.db-wal
 *.db-shm
+
+# Final rapor: kişisel ekran görüntüleri ve rapor dosyası (yaş, VKİ, gece verisi içerir) public repoya konmaz
+docs/final_rapor/kaynak/shots/
+docs/final_rapor/kaynak/fig/fig4_screens.png
+docs/final_rapor/Team24_FinalReport.*
