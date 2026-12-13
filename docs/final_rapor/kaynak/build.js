@@ -105,9 +105,9 @@ function eq(children, n) {
 const REPO = "https://github.com/Zkyshawnm/uyku-apnesi-on-tarama";
 const members = [
   ["Özge Güher", "220504031", "SE (CE and EE role)", "Team leader and integrator: hardware, ESP32 firmware, signal processing and analysis, validation, testing, report"],
-  ["Eslemnur Ceylan", "2205023", "SE (CE role)", "Android app and setup experience: WebView app, server discovery, setup guide"],
-  ["Roni Akın", "2205010", "SE (CE role)", "Web interface: report, charts, trend, breath-hold and FAQ pages"],
-  ["Anıl Aydeniz", "2205045", "SE (CE role)", "Server and data: FastAPI back end, database, accounts, consent, export and deletion"],
+  ["Eslemnur Ceylan", "220504023", "SE (CE role)", "Android app and setup experience: WebView app, server discovery, setup guide"],
+  ["Roni Akın", "220504010", "SE (CE role)", "Web interface: report, charts, trend, breath-hold and FAQ pages"],
+  ["Anıl Aydeniz", "220504045", "SE (CE role)", "Server and data: FastAPI back end, database, accounts, consent, export and deletion"],
   ["Fardosa Mohamed Ahmed", "240506532", "BME", "Physiology, thresholds, human factors, validation protocol and ethics"],
 ];
 
